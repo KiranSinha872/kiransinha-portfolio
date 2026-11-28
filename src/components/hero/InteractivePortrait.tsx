@@ -4,6 +4,14 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useReducedMotion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
+import { computeStampAlpha, TRAIL_TOTAL_MS } from '@/lib/utils/trailAlpha';
+
+interface Stamp {
+  x: number;
+  y: number;
+  r: number;
+  bornAt: number;
+}
 
 interface InteractivePortraitProps {
   onOpenDevCard?: () => void;
@@ -13,6 +21,7 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const gradSpriteRef = useRef<HTMLCanvasElement | null>(null);
   const colorImgRef = useRef<HTMLImageElement | null>(null);
 
   const [isFocused, setIsFocused] = useState(false);
@@ -20,17 +29,30 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
 
   // Animation and trail state stored in refs to avoid re-renders
   const animFrameIdRef = useRef<number | null>(null);
+  const stampsRef = useRef<Stamp[]>([]);
   const lastPosRef = useRef<{ x: number; y: number } | null>(null);
-  const lastTimeRef = useRef<number>(0);
-  const activeTrailRef = useRef<boolean>(false);
-  const lastDrawTimeRef = useRef<number>(0);
   const isVisibleRef = useRef<boolean>(true);
   const renderFrameRef = useRef<(now: number) => void>(() => {});
 
-  // Setup offscreen canvas and load color image
+  // Setup offscreen canvases, radial brush sprite, and color image
   useEffect(() => {
     const mask = document.createElement('canvas');
     maskCanvasRef.current = mask;
+
+    // Pre-bake 256x256 soft radial brush matching reference stops (0->1, 0.55->0.82, 1->0)
+    const sprite = document.createElement('canvas');
+    sprite.width = 256;
+    sprite.height = 256;
+    const sCtx = sprite.getContext('2d');
+    if (sCtx) {
+      const grad = sCtx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.82)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, 256, 256);
+    }
+    gradSpriteRef.current = sprite;
 
     const img = new window.Image();
     img.src = '/images/my-photo.png';
@@ -43,6 +65,9 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting && stampsRef.current.length > 0 && !animFrameIdRef.current) {
+          animFrameIdRef.current = requestAnimationFrame((t) => renderFrameRef.current(t));
+        }
       },
       { threshold: 0.05 }
     );
@@ -89,86 +114,64 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
     return () => window.removeEventListener('resize', syncCanvasSize);
   }, [syncCanvasSize]);
 
-  // Stamp a soft radial gradient on the mask canvas
-  const stampSpotlight = (x: number, y: number, radius: number) => {
-    const mask = maskCanvasRef.current;
-    if (!mask) return;
-    const mCtx = mask.getContext('2d');
-    if (!mCtx) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const px = x * dpr;
-    const py = y * dpr;
-    const pradius = radius * dpr;
-
-    const grad = mCtx.createRadialGradient(px, py, 0, px, py, pradius);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.85)');
-    grad.addColorStop(0.7, 'rgba(255, 255, 255, 0.35)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-    mCtx.save();
-    mCtx.globalCompositeOperation = 'source-over';
-    mCtx.fillStyle = grad;
-    mCtx.beginPath();
-    mCtx.arc(px, py, pradius, 0, Math.PI * 2);
-    mCtx.fill();
-    mCtx.restore();
-  };
-
-  // Main animation frame: fades the trail and composites the color cutout
+  // Main animation frame: time-based trail mask + silhouette-clipped color composite
   const renderFrame = useCallback((now: number) => {
     const canvas = canvasRef.current;
     const mask = maskCanvasRef.current;
+    const sprite = gradSpriteRef.current;
     const colorImg = colorImgRef.current;
 
-    if (!canvas || !mask || !colorImg) {
-      animFrameIdRef.current = requestAnimationFrame((t) => renderFrameRef.current(t));
+    if (!canvas || !mask || !sprite || !colorImg || !colorImg.naturalWidth) {
+      if (isVisibleRef.current && stampsRef.current.length > 0) {
+        animFrameIdRef.current = requestAnimationFrame((t) => renderFrameRef.current(t));
+      } else {
+        animFrameIdRef.current = null;
+      }
       return;
     }
-
-    const dt = lastTimeRef.current ? Math.min((now - lastTimeRef.current) / 1000, 0.1) : 0.016;
-    lastTimeRef.current = now;
 
     const mCtx = mask.getContext('2d');
     const ctx = canvas.getContext('2d');
     if (!mCtx || !ctx) return;
 
-    // Fade mask: gradual fade over ~1.6s
-    // Multiply alpha by exponential decay factor based on elapsed time dt
-    const fadeRate = 1.6; // duration in seconds
-    const fadeFactor = Math.exp(-dt / (fadeRate * 0.35));
+    // Prune expired stamps strictly by elapsed wall time (60Hz/120Hz invariant)
+    const liveStamps = stampsRef.current.filter((s) => now - s.bornAt < TRAIL_TOTAL_MS);
+    stampsRef.current = liveStamps;
 
-    mCtx.save();
-    mCtx.globalCompositeOperation = 'destination-out';
-    // Remove (1 - fadeFactor) fraction of alpha
-    mCtx.fillStyle = `rgba(0, 0, 0, ${(1 - fadeFactor) * 2.5})`;
-    mCtx.fillRect(0, 0, mask.width, mask.height);
-    mCtx.restore();
-
-    // Composite colour image through mask onto visible canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-    // 1. Draw colour cut-out photo
-    ctx.drawImage(colorImg, 0, 0, canvas.width, canvas.height);
-
-    // 2. destination-in with mask: clips colour image to spotlight trail AND cutout silhouette
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(mask, 0, 0, canvas.width, canvas.height);
-    ctx.restore();
-
-    // Check if mask has completely faded after user stops drawing (> 2.0s)
-    const timeSinceLastDraw = now - lastDrawTimeRef.current;
-    if (timeSinceLastDraw > 2200 && !activeTrailRef.current) {
-      // Fully clear and stop animation loop to conserve CPU/battery
+    if (liveStamps.length === 0) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       mCtx.clearRect(0, 0, mask.width, mask.height);
       animFrameIdRef.current = null;
       return;
     }
 
-    // Continue loop if visible
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    mCtx.clearRect(0, 0, mask.width, mask.height);
+    mCtx.save();
+    mCtx.globalCompositeOperation = 'source-over';
+    for (const s of liveStamps) {
+      const alpha = computeStampAlpha(now - s.bornAt);
+      if (alpha <= 0.002) continue;
+      const r = s.r * dpr;
+      mCtx.globalAlpha = alpha;
+      mCtx.drawImage(sprite, s.x * dpr - r, s.y * dpr - r, r * 2, r * 2);
+    }
+    mCtx.restore();
+
+    // Composite colour image (object-contain object-bottom) clipped by mask
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const scale = Math.min(canvas.width / colorImg.naturalWidth, canvas.height / colorImg.naturalHeight);
+    const dw = colorImg.naturalWidth * scale;
+    const dh = colorImg.naturalHeight * scale;
+    const dx = (canvas.width - dw) / 2;
+    const dy = canvas.height - dh;
+
+    ctx.save();
+    ctx.drawImage(colorImg, dx, dy, dw, dh);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(mask, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
     if (isVisibleRef.current) {
       animFrameIdRef.current = requestAnimationFrame((t) => renderFrameRef.current(t));
     } else {
@@ -182,7 +185,6 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
 
   const ensureAnimationLoop = () => {
     if (!animFrameIdRef.current && isVisibleRef.current) {
-      lastTimeRef.current = performance.now();
       animFrameIdRef.current = requestAnimationFrame((t) => renderFrameRef.current(t));
     }
   };
@@ -201,25 +203,32 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
       return;
     }
 
-    const radius = Math.min(Math.max(rect.width * 0.32, 85), 125);
+    // Scaled ~9% down from reference 143px to match smaller portrait
+    const radius = Math.min(Math.max(rect.width * 0.37, 88), 122);
     const now = performance.now();
-    lastDrawTimeRef.current = now;
-    activeTrailRef.current = true;
+    const stamps = stampsRef.current;
 
     if (lastPosRef.current) {
       const dx = x - lastPosRef.current.x;
       const dy = y - lastPosRef.current.y;
       const dist = Math.hypot(dx, dy);
-      const step = Math.max(radius * 0.15, 8);
-      const steps = Math.ceil(dist / step);
+      const step = Math.max(radius * 0.25, 8);
+      const steps = Math.min(Math.max(1, Math.ceil(dist / step)), 50);
 
       for (let i = 1; i <= steps; i++) {
-        const ix = lastPosRef.current.x + (dx * i) / steps;
-        const iy = lastPosRef.current.y + (dy * i) / steps;
-        stampSpotlight(ix, iy, radius);
+        stamps.push({
+          x: lastPosRef.current.x + (dx * i) / steps,
+          y: lastPosRef.current.y + (dy * i) / steps,
+          r: radius,
+          bornAt: now,
+        });
       }
     } else {
-      stampSpotlight(x, y, radius);
+      stamps.push({ x, y, r: radius, bornAt: now });
+    }
+
+    if (stamps.length > 220) {
+      stamps.splice(0, stamps.length - 220);
     }
 
     lastPosRef.current = { x, y };
@@ -236,12 +245,11 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
 
   const handlePointerLeave = () => {
     lastPosRef.current = null;
-    activeTrailRef.current = false;
   };
 
   return (
     <div className="relative flex flex-col items-center">
-      {/* Interactive Cut-Out Portrait Container */}
+      {/* Interactive Cut-Out Portrait Container (~9% smaller, anchored to bottom strip) */}
       <div
         ref={containerRef}
         tabIndex={0}
@@ -252,7 +260,7 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
         onPointerLeave={handlePointerLeave}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        className="relative w-[280px] sm:w-[320px] lg:w-[360px] aspect-[515/1024] cursor-pointer select-none rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--background)] transition-shadow touch-pan-y"
+        className="relative w-[254px] sm:w-[290px] lg:w-[328px] aspect-[515/1024] cursor-pointer select-none rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--background)] transition-shadow touch-pan-y"
       >
         {/* Floating "My developer card" Badge on the portrait (Chest area, face clear) */}
         {onOpenDevCard && (
@@ -277,8 +285,8 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
             alt="Kiran Sinha"
             fill
             priority
-            sizes="(max-width: 640px) 280px, (max-width: 1024px) 320px, 360px"
-            className="object-contain"
+            sizes="(max-width: 640px) 254px, (max-width: 1024px) 290px, 328px"
+            className="object-contain object-bottom"
           />
         </div>
 
