@@ -11,6 +11,7 @@ interface ProjectOverviewModalProps {
   project: Project | null;
   projects: Project[];
   isOpen: boolean;
+  isExiting?: boolean;
   onClose: () => void;
   onSelectProject: (project: Project) => void;
 }
@@ -19,12 +20,19 @@ export default function ProjectOverviewModal({
   project,
   projects,
   isOpen,
+  isExiting = false,
   onClose,
   onSelectProject,
 }: ProjectOverviewModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setEntered(isOpen));
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen]);
 
   // 3D Monitor tilt state
   const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -159,7 +167,11 @@ export default function ProjectOverviewModal({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity duration-300"
+        className="fixed inset-0 bg-black/80 backdrop-blur-md"
+        style={{
+          opacity: entered && !isExiting ? 1 : 0,
+          transition: shouldReduceMotion ? 'none' : 'opacity 280ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
         aria-hidden="true"
       />
 
@@ -167,6 +179,13 @@ export default function ProjectOverviewModal({
       <div
         ref={modalRef}
         className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[#141416] text-[#EDEDED] border border-white/10 shadow-[0_30px_90px_rgba(0,0,0,0.85)] z-10 flex flex-col focus:outline-none"
+        style={{
+          opacity: entered && !isExiting ? 1 : 0,
+          transform: shouldReduceMotion || (entered && !isExiting) ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
+          transition: shouldReduceMotion
+            ? 'none'
+            : 'opacity 320ms cubic-bezier(0.16, 1, 0.3, 1), transform 380ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
         tabIndex={-1}
       >
         {/* Top Header Bar */}
