@@ -11,8 +11,8 @@
 - [x] **Header Tagline Fix:** Replaced clipping truncate on desktop with full untruncated display when space permits (`xl:inline-block`), hidden below `xl` for clean balance.
 - [x] **Intro Loader:** Staggered sliding discipline pills (Kiran Sinha, Full-Stack Development, Data Structures & Algorithms, AI & Machine Learning, React & Next.js Builder, Problem Solver) + 000-100 numeric counter. Controlled by `sessionStorage` (once per session) and respects `prefers-reduced-motion`.
 - [x] **Flip Calendar:** Spiral-notebook flip card cycling Kiran's 5 verified roles (Full-Stack Developer, AI/ML Student, React & Next.js Builder, Problem Solver, Aspiring Software Engineer) with 3D leaf flip animation and `01 / 05` counter. Supports manual click/tap and keyboard Enter/Space.
-- [x] **Pull-Cord Lamp:** Canvas-based 26-node Verlet integration rope with real physics ($G = 4600\text{ px/s}^2$), pendulum damping, pointer capture, and touch dragging. Pulling past travel trips the switch and triggers View Transitions theme toggle. Loops pause when off-screen or motionless.
-- [x] **Cut-Out Portrait:** Optimized copy in `public/images/my-photo.png` with atmospheric backdrop circle and floating "My developer card" button.
+- [x] **Pull-Cord Lamp:** Canvas-based 26-node Verlet integration rope (`$G = 4600\text{ px/s}^2$`) styled as a braided beige cotton cord (`#d6ccba` / `#6f6455`) with brass ferrule, turned walnut teardrop handle, and cast wall shadow (`docs/HOVER_SPEC.md`). Anchored in the right gutter clear of header nav links and theme toggle. Pulling past `80%` travel trips the switch and triggers View Transitions theme toggle; supports pointer drag, mouse brush nudge, touch, and keyboard (`Enter`/`Space`).
+- [x] **Cut-Out Portrait:** Reduced ~9% (`254px` / `290px` / `328px`, `aspect-[515/1024]`) anchored to the bottom status strip with floating "My developer card" button.
 - [x] **Hero Actions & Bottom Bar:** "Get in touch" (smooth scrolls to `#contact`), "See my work" (smooth scrolls to `#projects`), working Resume viewer modal with download fallback, and LinkedIn link. Bottom status bar with "Available for internships", "Based in Delhi, India", and scroll hint.
 
 ---
@@ -109,9 +109,9 @@ Portfolio_kiran/
 - [x] **Portrait Interactive Colour Spotlight Trail:**
   - High-resolution cut-out portrait without any green circle or backdrop halo (clean cut-out photo only).
   - Greyscale at rest in both light and dark themes.
-  - Soft feathered "colour spotlight" brush (radius ~90 to 125px) revealing true-colour photo under cursor on pointer move/drag.
+  - Soft feathered "colour spotlight" brush (`88–122px`, stops `0 -> 1.0`, `0.55 -> 0.82`, `1.0 -> 0`) revealing true-colour photo under cursor on pointer move/drag.
   - Linear motion interpolation between pointer events ensuring continuous smooth streaks rather than disjoint dots.
-  - Gradual fading trail (~1.6s exponential decay) allowing multiple fading trails to remain visible at once before dissolving back to grey.
+  - Time-based stamp lifetime (`450ms` full-colour hold + `1850ms` ease-out fade = `2300ms` total, frame-rate invariant across 60Hz/120Hz) allowing multiple lingering trails simultaneously.
   - Canvas trail mask composited via `destination-in` so colour is strictly clipped to the cut-out silhouette.
   - Animation loop automatically pauses when mask decays or portrait scrolls out of viewport (`IntersectionObserver`).
   - Small hand cursor (`cursor-pointer`) when hovering over portrait.
