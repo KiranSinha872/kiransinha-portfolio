@@ -128,23 +128,12 @@ Portfolio_kiran/
   - Counter reads 01 / 04 to 04 / 04.
 - [x] **Pull-Cord Theme Lamp:** Interactive Verlet physics pull cord switching dark/light themes.
 
-### C. Academic & Development Journey Timeline (Phase c Implemented & Verified)
-- [x] **5-Milestone Journey Chapters:**
-  1. *2025 – Present:* B.Tech in Artificial Intelligence & Machine Learning at Mirai School of Technology.
-  2. *2024 – 2025:* Full-Stack Systems & Algorithmic Foundations (DSA problem solving, Supabase web apps).
-  3. *2023 – 2025:* Higher Secondary Science (PCMB) at Gurucharan College (Distinction).
-  4. *2022 – 2023:* Secondary School Education at Surendra Singha Memorial English School (89.9% Distinction).
-  5. *2021 – 2022:* First Lines of Code & Engineering Curiosity (C/C++ & Python fundamentals).
-- [x] **Mechanical Odometer Year Counter:**
-  - 4-digit roller (`.dg__c` digits 0–9) that mechanically rolls to the active year using cubic-bezier tumbler physics as the user scrolls through milestones.
-- [x] **3D Clock Tunnel Background Canvas:**
-  - 14 depth-receding 3D concentric clock rings with perspective scaling and clock face ticks, driven dynamically by scroll progress.
-  - Honors `prefers-reduced-motion` and pauses off-screen.
-- [x] **Vertical Progress Rail & Traveling Dot:**
-  - Illuminated traveling dot with glow trail tracking scroll position down the central rail.
-- [x] **Preservation of Academic & Bio Records:**
-  - Retains all database education records, degrees, grades, coursework highlights, and locations.
-  - Backwards-compatible `#about` and `#education` anchor IDs.
+### C. Academic & Development Journey Timeline (Rebuilt & Verified — `docs/EDU_SPEC.md`)
+- [x] **Dynamic Supabase Data Only:** Renders education entries dynamically from `public.education` via `getEducationList()`, sorted newest-first with zero hardcoded chapters or invented milestones. Empty fields (such as missing dates) are omitted cleanly.
+- [x] **Two-Column Sticky Layout:** Sticky left column with eyebrow label, heading (`Let's go back in time.`), 4-digit rolling odometer year (`0.9s cubic-bezier(0.65, 0, 0.2, 1)`), uppercase date range, `01 / 03` counter, and `scaleX` progress bar. Stacks on mobile with a sticky year/counter header.
+- [x] **Vertical Rail, Filled Tail & Sticky Glowing Dot:** Continuous rail with filled progress tail and sticky glowing dot tracking scroll position; active entry at full opacity and others dimmed (`0.42`).
+- [x] **Theme-Safe Ambient Glow & Reduced Motion:** Stacked `opacity`-cross-faded warm radial glow layers per active entry; animates `transform` and `opacity` only and honours `prefers-reduced-motion`.
+- [x] **Logos & Anchor Preservation:** Renders institution logos (`logoUrl`) where present and preserves `#education` anchor ID for navigation.
 
 ### D. Technical Skills Showcase (Phase b Implemented & Verified)
 - [x] **Dynamic Data Fetching:** Render skills dynamically from Supabase database (`public.skills`).
