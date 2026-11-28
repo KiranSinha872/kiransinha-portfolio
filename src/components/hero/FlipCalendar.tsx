@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 
-// Single source of truth: Exactly four roles in the specified order
+// Single source of truth — only this array changes if a role is added/removed
 export const ROLES = [
   'Aspiring Software Engineer',
   'Full Stack Developer',
@@ -10,60 +10,82 @@ export const ROLES = [
   'AI/ML Student',
 ] as const;
 
+// Timing constants — tune here, nowhere else
+const TIMING = {
+  autoMs: 2600,    // pause between auto-advances
+  flipMs: 500,     // flip animation duration (must match CSS transition)
+  initialMs: 2400, // first flip delay on mount
+} as const;
+
 export default function FlipCalendar() {
+  const total = ROLES.length;
+
   const [index, setIndex] = useState(0);
-  const [isFlipping, setIsFlipping] = useState(false);
+  // isFlipping as a ref so the advance closure never reads stale state
+  const isFlippingRef = useRef(false);
+  // mirror to state only for CSS classes — avoids stale-closure bugs
+  const [flipping, setFlipping] = useState(false);
 
-  // Single active timers for auto-cycling and transition cleanup
-  const autoTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const animTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const advanceRef = useRef<() => void>(() => {});
+  const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const advanceRef   = useRef<() => void>(() => {});
+  // track hidden-tab state without re-rendering
+  const hiddenRef    = useRef(false);
 
-  const total = ROLES.length; // Exactly 4
-  const currentRole = ROLES[index];
-  const nextRole = ROLES[(index + 1) % total];
+  const clearTimers = () => {
+    if (autoTimerRef.current) { clearTimeout(autoTimerRef.current); autoTimerRef.current = null; }
+    if (animTimerRef.current) { clearTimeout(animTimerRef.current); animTimerRef.current = null; }
+  };
 
-  const currentCount = `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-  const nextCount = `${String(((index + 1) % total) + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+  const scheduleNext = useCallback(() => {
+    autoTimerRef.current = setTimeout(() => {
+      if (!hiddenRef.current) advanceRef.current();
+    }, TIMING.autoMs);
+  }, []);
 
-  // Core advancement logic with timer synchronization
   const advance = useCallback(() => {
-    if (isFlipping) return;
-
-    // Clear any pending timers so auto and manual triggers never conflict
-    if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
-    if (animTimerRef.current) clearTimeout(animTimerRef.current);
-
-    setIsFlipping(true);
+    if (isFlippingRef.current) return;   // ref guard — never stale
+    isFlippingRef.current = true;
+    setFlipping(true);
+    clearTimers();
 
     animTimerRef.current = setTimeout(() => {
       setIndex((prev) => (prev + 1) % total);
-      setIsFlipping(false);
+      isFlippingRef.current = false;
+      setFlipping(false);
+      scheduleNext();
+    }, TIMING.flipMs);
+  }, [total, scheduleNext]);
 
-      // Reschedule next automatic cycle from this exact point
-      autoTimerRef.current = setTimeout(() => {
-        advanceRef.current();
-      }, 2600);
-    }, 500);
-  }, [isFlipping, total]);
+  // Keep advanceRef current so timers always call the latest closure
+  useEffect(() => { advanceRef.current = advance; }, [advance]);
 
+  // Mount: start auto-timer; unmount: cancel everything (Strict Mode safe)
   useEffect(() => {
-    advanceRef.current = advance;
-  }, [advance]);
-
-  // Initial timer setup with strict-mode cleanup
-  useEffect(() => {
-    // Start initial timer
-    autoTimerRef.current = setTimeout(() => {
-      advanceRef.current();
-    }, 2400);
-
-    // Guaranteed unmount cleanup preventing React Strict Mode duplicates
-    return () => {
-      if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
-      if (animTimerRef.current) clearTimeout(animTimerRef.current);
-    };
+    autoTimerRef.current = setTimeout(() => advanceRef.current(), TIMING.initialMs);
+    return clearTimers;
   }, []);
+
+  // Pause on hidden tab, resume on visible — prevents burst of flips on return
+  useEffect(() => {
+    const onVisibility = () => {
+      hiddenRef.current = document.hidden;
+      if (!document.hidden && !isFlippingRef.current) {
+        // resume: schedule next advance from now (no burst)
+        clearTimers();
+        scheduleNext();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [scheduleNext]);
+
+  // Derived display values
+  const currentRole  = ROLES[index];
+  const nextRole     = ROLES[(index + 1) % total];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const currentCount = `${pad(index + 1)} / ${pad(total)}`;
+  const nextCount    = `${pad((index + 1) % total + 1)} / ${pad(total)}`;
 
   return (
     <div
@@ -98,14 +120,14 @@ export default function FlipCalendar() {
           <div className="relative h-8 sm:h-9 overflow-hidden min-w-[240px] sm:min-w-[320px]">
             <span
               className={`block text-lg sm:text-2xl font-bold text-[#161616] tracking-tight whitespace-nowrap transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isFlipping ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
+                flipping ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
               }`}
             >
               {currentRole}
             </span>
             <span
               className={`absolute inset-0 block text-lg sm:text-2xl font-bold text-[#161616] tracking-tight whitespace-nowrap transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isFlipping ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
+                flipping ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
               }`}
               aria-hidden="true"
             >
@@ -113,18 +135,18 @@ export default function FlipCalendar() {
             </span>
           </div>
 
-          {/* Odometer Counter (01 / 04 to 04 / 04) */}
+          {/* Odometer Counter — driven by same flipping flag, in sync with text */}
           <div className="relative h-5 overflow-hidden font-mono text-xs sm:text-sm font-semibold text-[#5C5650] select-none shrink-0 border-l border-[#D5CFC7] pl-3.5">
             <span
               className={`block transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isFlipping ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
+                flipping ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
               }`}
             >
               {currentCount}
             </span>
             <span
               className={`absolute inset-0 pl-3.5 block transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isFlipping ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
+                flipping ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
               }`}
               aria-hidden="true"
             >
