@@ -1,488 +1,336 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import Image from 'next/image';
+import { useReducedMotion } from 'framer-motion';
 import type { Education, Profile } from '@/types';
 import Container from '@/components/ui/Container';
-import { MapPin, Award, BookOpen, Sparkles, GraduationCap } from 'lucide-react';
+import { MapPin, Award, History } from 'lucide-react';
+import {
+  activeYear,
+  dateRange,
+  sortEducationNewestFirst,
+} from '@/lib/utils/educationTimeline';
 
 interface JourneySectionProps {
   education?: Education[];
+  // Passed from page.tsx; unused in this section
   profile?: Profile | null;
 }
 
-interface Chapter {
-  id: string;
-  year: number;
-  period: string;
-  number: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  location?: string;
-  grade?: string;
-  highlights?: string[];
-  iconType: 'college' | 'code' | 'school' | 'spark';
-}
+const DIGIT_DELAYS_MS = [0, 40, 80, 120];
 
-const DEFAULT_CHAPTERS: Chapter[] = [
-  {
-    id: 'mirai',
-    year: 2025,
-    period: '2025 – 2029',
-    number: '01 / 05',
-    title: 'B.Tech in Artificial Intelligence & Machine Learning',
-    subtitle: 'Mirai School of Technology',
-    description:
-      'Pursuing specialized engineering in AI & Machine Learning. Focused on Data Structures & Algorithms, modern full-stack systems, backend scalability, and applied machine learning models.',
-    location: 'Delhi, India',
-    highlights: [
-      'Data Structures & Algorithms',
-      'Full-Stack Architecture (Next.js & Supabase)',
-      'Artificial Intelligence & Deep Learning',
-    ],
-    iconType: 'college',
-  },
-  {
-    id: 'mastery',
-    year: 2024,
-    period: '2024 – 2025',
-    number: '02 / 05',
-    title: 'Full-Stack Systems & Algorithmic Foundations',
-    subtitle: 'Independent Engineering & Problem Solving',
-    description:
-      'Engineered and deployed production web applications with Next.js, TypeScript, PostgreSQL, and Supabase. Actively solved competitive programming challenges across LeetCode and CodeChef.',
-    highlights: [
-      'Relational Database Modeling & Real-Time Sync',
-      'REST & Server-Action Backend Architectures',
-      'Performance Optimization & Accessible UI Design',
-    ],
-    iconType: 'code',
-  },
-  {
-    id: 'gurucharan',
-    year: 2023,
-    period: '2023 – 2025',
-    number: '03 / 05',
-    title: 'Higher Secondary Science (PCMB)',
-    subtitle: 'Gurucharan College',
-    description:
-      'Completed rigorous higher secondary coursework in Physics, Chemistry, Mathematics, and Biology with academic distinction, solidifying analytical thinking and mathematical rigor.',
-    location: 'Silchar, Assam, India',
-    highlights: ['Calculus & Linear Algebra', 'Physics & Logical Problem Solving'],
-    iconType: 'college',
-  },
-  {
-    id: 'school',
-    year: 2022,
-    period: '2022 – 2023',
-    number: '04 / 05',
-    title: 'Secondary School Education (Class X)',
-    subtitle: 'Surendra Singha Memorial English School',
-    description:
-      'Graduated with First Division with Distinction (89.9%). Developed initial passions for computer science, computational logic, and mathematics.',
-    location: 'Silchar, Assam, India',
-    grade: '89.9% | First Division with Distinction',
-    iconType: 'school',
-  },
-  {
-    id: 'beginnings',
-    year: 2021,
-    period: '2021 – 2022',
-    number: '05 / 05',
-    title: 'First Lines of Code & Engineering Curiosity',
-    subtitle: 'Self-Directed Discovery',
-    description:
-      'Wrote first foundational programs in C/C++ and Python. Explored programming fundamentals, terminal tools, and algorithmic puzzle solving, setting the trajectory for software engineering.',
-    highlights: ['C & C++ Fundamentals', 'Python Scripting & Automation', 'Core Computer Science'],
-    iconType: 'spark',
-  },
+// Warm ambient glow positions per entry index (cross-faded via opacity only)
+const GLOW_GRADIENTS = [
+  'radial-gradient(62% 55% at 18% 28%, rgba(212, 128, 66, 0.14) 0%, transparent 70%), radial-gradient(50% 45% at 85% 78%, rgba(11, 118, 88, 0.10) 0%, transparent 70%)',
+  'radial-gradient(60% 55% at 80% 62%, rgba(214, 152, 82, 0.14) 0%, transparent 70%), radial-gradient(48% 44% at 16% 24%, rgba(180, 118, 84, 0.09) 0%, transparent 70%)',
+  'radial-gradient(62% 55% at 22% 70%, rgba(206, 162, 78, 0.14) 0%, transparent 70%), radial-gradient(50% 45% at 82% 28%, rgba(11, 118, 88, 0.09) 0%, transparent 70%)',
 ];
 
-// 4-Digit Mechanical Rolling Odometer Year Display
-function MechanicalOdometer({ year }: { year: number }) {
-  const digits = useMemo(() => {
-    const s = year.toString().padStart(4, '0');
-    return s.split('').map((ch) => parseInt(ch, 10));
-  }, [year]);
-
+function OdometerDigit({
+  digit,
+  delayMs,
+  reduced,
+}: {
+  digit: number;
+  delayMs: number;
+  reduced: boolean;
+}) {
   return (
-    <div
-      className="inline-flex items-center bg-[var(--surface)] border border-[var(--line)] px-4 py-2 rounded-xl shadow-xs font-mono font-black text-2xl sm:text-3xl tracking-tight text-[var(--foreground)]"
-      aria-label={`Current milestone year: ${year}`}
+    <span
+      className="relative inline-block overflow-hidden"
+      style={{ width: '0.62em', height: '1em', verticalAlign: 'bottom' }}
     >
-      <span className="text-xs uppercase text-[#0B7658] mr-2 font-bold tracking-widest">
-        YEAR
-      </span>
-      <div className="flex overflow-hidden h-[36px] items-center">
-        {digits.map((digit, idx) => (
-          <div
-            key={idx}
-            className="w-[18px] sm:w-[22px] overflow-hidden text-center relative"
-            style={{ height: '36px' }}
-          >
-            <div
-              className="flex flex-col transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              style={{
-                transform: `translateY(-${digit * 10}%)`,
-              }}
-            >
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-                <div
-                  key={n}
-                  className="h-[36px] flex items-center justify-center text-[var(--foreground)]"
-                >
-                  {n}
-                </div>
-              ))}
-            </div>
-          </div>
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 flex flex-col"
+        style={{
+          transform: `translateY(-${digit * 10}%)`,
+          transition: reduced
+            ? 'none'
+            : `transform 900ms cubic-bezier(0.65, 0, 0.2, 1) ${delayMs}ms`,
+        }}
+      >
+        {Array.from({ length: 10 }, (_, i) => (
+          <span key={i} className="block text-center leading-none" style={{ height: '1em' }}>
+            {i}
+          </span>
         ))}
-      </div>
-    </div>
+      </span>
+    </span>
   );
 }
 
-// 3D Clock Tunnel Background Canvas
-function ClockTunnelCanvas({ scrollProgress }: { scrollProgress: number }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const prefersReduced = useReducedMotion();
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animId: number;
-    let width = (canvas.width = canvas.offsetWidth * 1.5);
-    let height = (canvas.height = canvas.offsetHeight * 1.5);
-
-    const onResize = () => {
-      if (!canvas) return;
-      width = canvas.width = canvas.offsetWidth * 1.5;
-      height = canvas.height = canvas.offsetHeight * 1.5;
-    };
-
-    window.addEventListener('resize', onResize);
-
-    const ringsCount = 14;
-    let angle = 0;
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      const cx = width / 2;
-      const cy = height / 2;
-      const baseRadius = Math.min(width, height) * 0.42;
-
-      // Color based on theme
-      const isDark = document.documentElement.classList.contains('dark');
-      const strokeColor = isDark ? 'rgba(11, 118, 88, ' : 'rgba(11, 118, 88, ';
-
-      // Render concentric receding 3D clock tunnel rings
-      for (let i = 0; i < ringsCount; i++) {
-        // Perspective depth calculation
-        const offset = (i / ringsCount + scrollProgress * 0.8) % 1;
-        const z = 1 - offset; // 1 (near) to 0 (far)
-        const radius = baseRadius * Math.pow(z, 1.8);
-        const alpha = Math.sin(z * Math.PI) * (isDark ? 0.35 : 0.2);
-
-        if (radius <= 2) continue;
-
-        ctx.save();
-        ctx.translate(cx, cy);
-        const ringAngle = angle * (i % 2 === 0 ? 1 : -1) * 0.4 + scrollProgress * Math.PI;
-        ctx.rotate(ringAngle);
-
-        // Ring stroke
-        ctx.strokeStyle = strokeColor + alpha.toFixed(3) + ')';
-        ctx.lineWidth = Math.max(1, z * 2.2);
-        ctx.beginPath();
-        ctx.arc(0, 0, radius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // 12 Roman/tick clock points on selected rings
-        if (i % 2 === 0 && radius > 30) {
-          ctx.fillStyle = strokeColor + (alpha * 1.2).toFixed(3) + ')';
-          for (let tick = 0; tick < 12; tick++) {
-            const tickAngle = (tick / 12) * Math.PI * 2;
-            const tx = Math.cos(tickAngle) * radius;
-            const ty = Math.sin(tickAngle) * radius;
-            ctx.beginPath();
-            ctx.arc(tx, ty, Math.max(1, z * 2.5), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        ctx.restore();
-      }
-
-      if (!prefersReduced) {
-        angle += 0.003;
-      }
-      animId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-      cancelAnimationFrame(animId);
-    };
-  }, [scrollProgress, prefersReduced]);
-
+function RollingYear({ year, reduced }: { year: number; reduced: boolean }) {
+  const digits = year.toString().padStart(4, '0').split('').map(Number);
   return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none opacity-45 dark:opacity-35"
-      aria-hidden="true"
-    />
+    <span aria-label={`Year ${year}`}>
+      {digits.map((d, i) => (
+        <OdometerDigit
+          key={i}
+          digit={d}
+          delayMs={DIGIT_DELAYS_MS[i] ?? 0}
+          reduced={reduced}
+        />
+      ))}
+    </span>
   );
 }
 
-export default function JourneySection({ education, profile }: JourneySectionProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [activeYear, setActiveYear] = useState<number>(2025);
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
-  const prefersReduced = useReducedMotion();
+export default function JourneySection({ education = [] }: JourneySectionProps) {
+  const reduced = useReducedMotion() ?? false;
+  const entries = useMemo(() => sortEducationNewestFirst(education), [education]);
+  const total = entries.length;
 
-  // Combine real database education records with the 5 journey milestones
-  const chapters = useMemo(() => {
-    if (!education || education.length === 0) return DEFAULT_CHAPTERS;
+  const [activeIdx, setActiveIdx] = useState(0);
+  const entryRefs = useRef<(HTMLElement | null)[]>([]);
 
-    // Merge database education items into the chapter milestones
-    const list = [...DEFAULT_CHAPTERS];
-    for (const edu of education) {
-      const startYear = parseInt(edu.startDate?.trim() || '', 10);
-      if (!isNaN(startYear)) {
-        const match = list.find(
-          (c) =>
-            c.subtitle.toLowerCase().includes(edu.institution.toLowerCase()) ||
-            c.title.toLowerCase().includes(edu.institution.toLowerCase()) ||
-            c.year === startYear
-        );
-        if (match) {
-          if (edu.degree) match.title = `${edu.degree}${edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ''}`;
-          if (edu.location) match.location = edu.location;
-          if (edu.grade) match.grade = edu.grade;
-        }
-      }
-    }
-    return list;
-  }, [education]);
-
-  // Track scroll position to update odometer year & clock tunnel
   useEffect(() => {
-    const handleScroll = () => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
+    if (total === 0) return;
+    const observers: IntersectionObserver[] = [];
 
-      // Section progress 0 to 1
-      const totalDist = rect.height - viewportHeight;
-      if (totalDist > 0) {
-        const current = Math.max(0, Math.min(1, -rect.top / totalDist));
-        setScrollProgress(current);
-      }
+    entryRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      const obs = new IntersectionObserver(
+        (observed) => {
+          if (observed[0]?.isIntersecting) {
+            setActiveIdx(idx);
+          }
+        },
+        { threshold: 0.45, rootMargin: '-20% 0px -30% 0px' }
+      );
+      obs.observe(el);
+      observers.push(obs);
+    });
 
-      // Find chapter closest to viewport center
-      const chapterEls = containerRef.current.querySelectorAll('[data-chapter-year]');
-      let closestYear = activeYear;
-      let minDistance = Infinity;
+    return () => observers.forEach((o) => o.disconnect());
+  }, [total]);
 
-      chapterEls.forEach((el) => {
-        const elRect = el.getBoundingClientRect();
-        const elCenter = elRect.top + elRect.height / 2;
-        const targetCenter = viewportHeight * 0.45;
-        const dist = Math.abs(elCenter - targetCenter);
-        if (dist < minDistance) {
-          minDistance = dist;
-          const y = parseInt(el.getAttribute('data-chapter-year') || '2025', 10);
-          closestYear = y;
-        }
-      });
+  const setRef = useCallback(
+    (idx: number) => (el: HTMLElement | null) => {
+      entryRefs.current[idx] = el;
+    },
+    []
+  );
 
-      if (closestYear !== activeYear) {
-        setActiveYear(closestYear);
-      }
-    };
+  if (total === 0) {
+    return (
+      <section
+        id="education"
+        aria-label="Academic & Development Journey"
+        className="py-20 border-t border-[var(--line)] bg-[var(--background)]"
+      >
+        <Container>
+          <p className="text-sm text-[var(--muted)]">No education entries yet.</p>
+        </Container>
+      </section>
+    );
+  }
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [activeYear]);
+  const safeIdx = Math.min(activeIdx, total - 1);
+  const active = entries[safeIdx];
+  const year = active ? activeYear(active) : null;
+  const range = active ? dateRange(active) : '';
+  const counter = `${String(safeIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+  const progress = total > 1 ? safeIdx / (total - 1) : 1;
 
   return (
     <section
-      id="about"
-      ref={containerRef}
-      className="scroll-mt-28 py-24 sm:py-32 bg-[var(--surface)] text-[var(--foreground)] border-b border-[var(--line)] transition-colors duration-250 relative overflow-hidden"
+      id="education"
+      aria-label="Academic & Development Journey"
+      className="relative overflow-x-clip border-t border-[var(--line)] bg-[var(--background)]"
     >
-      {/* Anchor for education links to preserve backwards compatibility */}
-      <span id="education" className="scroll-mt-28 absolute top-0" aria-hidden="true" />
-
-      {/* 3D Clock Tunnel Canvas */}
-      <ClockTunnelCanvas scrollProgress={scrollProgress} />
-
-      <Container className="relative z-10">
-        {/* Section Header with Mechanical Odometer HUD */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-12 border-b border-[var(--line)]">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0B7658] font-bold">
-                [ 03 / JOURNEY & ABOUT ]
-              </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0B7658] animate-pulse" />
-            </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[var(--foreground)]">
-              Academic & Development Journey
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-[var(--muted)] max-w-xl">
-              {profile?.bio ||
-                'A timeline of academic milestones, algorithmic problem solving, and production engineering experience.'}
-            </p>
-          </div>
-
-          {/* Mechanical Odometer Roller HUD */}
-          <div className="self-start md:self-end shrink-0">
-            <MechanicalOdometer year={activeYear} />
-          </div>
-        </div>
-
-        {/* Timeline Chapters with Traveling Dot & Rail */}
-        <div className="mt-16 relative">
-          {/* Vertical central rail */}
+      {/* Ambient shifting warm glow (sticky viewport layer, opacity-only transitions) */}
+      <div
+        className="sticky top-0 h-[100svh] -mb-[100svh] pointer-events-none overflow-hidden"
+        aria-hidden="true"
+      >
+        {entries.map((entry, idx) => (
           <div
-            className="absolute left-4 sm:left-1/2 -translate-x-1/2 top-4 bottom-4 w-[2px] bg-[var(--line)]"
-            aria-hidden="true"
-          />
-
-          {/* Glowing traveling dot */}
-          <div
-            className="absolute left-4 sm:left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[#0B7658] shadow-[0_0_14px_#0B7658] transition-all duration-300 pointer-events-none"
+            key={entry.id ?? idx}
+            className="absolute inset-0"
             style={{
-              top: `${Math.max(2, Math.min(98, scrollProgress * 100))}%`,
-              transform: 'translate(-50%, -50%)',
+              backgroundImage: GLOW_GRADIENTS[idx % GLOW_GRADIENTS.length],
+              opacity: safeIdx === idx ? 1 : 0,
+              transition: reduced ? 'none' : 'opacity 1200ms ease',
             }}
-            aria-hidden="true"
-          >
-            <span className="absolute inset-0 rounded-full bg-[#0B7658] animate-ping opacity-60" />
+          />
+        ))}
+      </div>
+
+      <Container className="relative z-10 py-6 lg:py-0">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14 items-start">
+          {/* Left column: sticky full-height on desktop, sticky compact header on mobile */}
+          <div className="sticky top-16 z-20 -mx-4 px-4 pt-3 pb-3 bg-[var(--background)]/95 backdrop-blur-sm border-b border-[var(--line)] lg:top-0 lg:mx-0 lg:px-0 lg:py-0 lg:h-[100svh] lg:flex lg:flex-col lg:justify-center lg:bg-transparent lg:backdrop-blur-none lg:border-b-0">
+            <span className="hidden lg:inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[var(--muted)] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0B7658]" aria-hidden="true" />
+              Academic &amp; Development Journey
+            </span>
+
+            <h2 className="text-2xl lg:text-5xl font-bold tracking-[-0.035em] leading-[0.98] text-[var(--foreground)] lg:mt-2.5">
+              Let&apos;s go back in time.
+            </h2>
+
+            {year !== null && (
+              <div
+                className="font-bold tabular-nums leading-none text-[var(--foreground)] select-none mt-1.5 lg:mt-6 text-5xl sm:text-6xl lg:text-[clamp(5.5rem,9.5vw,9.5rem)]"
+                style={{ letterSpacing: '-0.06em' }}
+              >
+                <RollingYear year={year} reduced={reduced} />
+              </div>
+            )}
+
+            {range && (
+              <p className="mt-1 lg:mt-3 font-mono text-[11px] lg:text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+                {range}
+              </p>
+            )}
+
+            <div className="mt-2.5 lg:mt-6 flex items-center gap-3 w-full max-w-[16rem]">
+              <History
+                className="w-4 h-4 text-[var(--muted)] shrink-0"
+                aria-hidden="true"
+                style={{
+                  transform: reduced ? 'none' : `rotate(${-progress * 360}deg)`,
+                  transition: reduced ? 'none' : 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1)',
+                }}
+              />
+              <span className="font-mono text-xs lg:text-sm font-semibold tabular-nums text-[var(--foreground)] shrink-0">
+                {counter}
+              </span>
+              <div
+                className="relative flex-1 h-[2px] rounded-full bg-[var(--line)] overflow-hidden"
+                role="progressbar"
+                aria-valuenow={safeIdx + 1}
+                aria-valuemin={1}
+                aria-valuemax={total}
+                aria-label="Timeline progress"
+              >
+                <span
+                  className="absolute inset-0 rounded-full bg-[#0B7658]"
+                  style={{
+                    transformOrigin: '0 50%',
+                    transform: `scaleX(${progress})`,
+                    transition: reduced ? 'none' : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Chapter cards */}
-          <div className="space-y-12 sm:space-y-16">
-            {chapters.map((chap, idx) => {
-              const isEven = idx % 2 === 0;
-              const isActive = chap.year === activeYear;
+          {/* Right column: vertical rail, filled tail, sticky glowing dot, and dynamic entries */}
+          <div className="relative pt-4 pb-8 lg:pt-[22vh] lg:pb-[10vh]">
+            {/* Base vertical rail */}
+            <div
+              className="absolute left-[7px] top-6 bottom-6 lg:top-[22vh] lg:bottom-[10vh] w-[2px] rounded-full bg-[var(--line)]"
+              aria-hidden="true"
+            />
 
-              return (
-                <div
-                  key={chap.id}
-                  data-chapter-year={chap.year}
-                  className={`relative flex flex-col sm:flex-row items-start ${
-                    isEven ? 'sm:flex-row-reverse' : ''
-                  } gap-6 sm:gap-12 pl-10 sm:pl-0`}
-                >
-                  {/* Indicator Node on the Rail */}
-                  <div
-                    className={`absolute left-4 sm:left-1/2 -translate-x-1/2 top-6 w-3.5 h-3.5 rounded-full border-2 transition-all duration-300 ${
-                      isActive
-                        ? 'border-[#0B7658] bg-[#0B7658] scale-125'
-                        : 'border-[var(--line)] bg-[var(--background)]'
-                    }`}
-                    aria-hidden="true"
-                  />
+            {/* Filled rail tail extending upward from the sticky dot */}
+            <div
+              className="absolute left-[7px] top-6 bottom-6 lg:top-[22vh] lg:bottom-[10vh] w-[2px] overflow-clip pointer-events-none"
+              aria-hidden="true"
+            >
+              <div
+                className="sticky top-[50svh] w-[2px] h-0"
+              >
+                <div className="w-[2px] h-[200vh] -translate-y-full bg-[var(--foreground)]/70" />
+              </div>
+            </div>
 
-                  {/* Chapter Content Card (Occupies half width on desktop) */}
-                  <div className="w-full sm:w-1/2">
-                    <motion.article
-                      initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-60px' }}
-                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                      className={`group p-6 sm:p-7 rounded-2xl border transition-all duration-300 ${
-                        isActive
-                          ? 'border-[#0B7658]/70 bg-[var(--background)] shadow-md ring-1 ring-[#0B7658]/30'
-                          : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--line-h)]'
-                      } ${isEven ? 'sm:mr-6' : 'sm:ml-6'}`}
+            {/* Sticky glowing dot tracking scroll progress along the rail */}
+            <div
+              className="absolute left-0 top-6 bottom-6 lg:top-[22vh] lg:bottom-[10vh] w-4 pointer-events-none z-10"
+              aria-hidden="true"
+            >
+              <span
+                className="sticky top-[calc(50svh-7px)] block w-3.5 h-3.5 rounded-full bg-[#0B7658] mx-auto"
+                style={{
+                  boxShadow:
+                    '0 0 0 4px var(--background), 0 0 0 6px rgba(11,118,88,0.3), 0 0 14px 4px rgba(11,118,88,0.38)',
+                }}
+              />
+            </div>
+
+            <ol className="list-none m-0 pl-9 lg:pl-11">
+              {entries.map((edu, idx) => {
+                const isActive = idx === safeIdx;
+                const entryRange = dateRange(edu);
+
+                return (
+                  <li key={edu.id ?? idx} className="py-7 lg:py-12">
+                    <article
+                      ref={setRef(idx)}
+                      style={{
+                        opacity: reduced || isActive ? 1 : 0.42,
+                        transition: reduced ? 'none' : 'opacity 450ms ease',
+                      }}
                     >
-                      {/* Chapter Metadata Row */}
-                      <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--line)]/60 text-xs font-mono">
-                        <span className="font-bold text-[#0B7658] uppercase tracking-wider">
-                          CHAPTER {chap.number}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-[var(--chip-bg)] border border-[var(--line)] text-[var(--foreground)] font-semibold">
-                          {chap.period}
-                        </span>
-                      </div>
-
-                      {/* Title & Subtitle */}
-                      <div className="mt-4">
-                        <div className="flex items-center gap-2">
-                          {chap.iconType === 'college' && (
-                            <GraduationCap className="w-4 h-4 text-[#0B7658] shrink-0" />
-                          )}
-                          {chap.iconType === 'code' && (
-                            <BookOpen className="w-4 h-4 text-[#0B7658] shrink-0" />
-                          )}
-                          {chap.iconType === 'school' && (
-                            <Award className="w-4 h-4 text-[#0B7658] shrink-0" />
-                          )}
-                          {chap.iconType === 'spark' && (
-                            <Sparkles className="w-4 h-4 text-[#0B7658] shrink-0" />
-                          )}
-                          <h3 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
-                            {chap.title}
-                          </h3>
-                        </div>
-                        <p className="mt-1 text-sm font-semibold text-[var(--foreground)]/80">
-                          {chap.subtitle}
+                      {entryRange && (
+                        <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)] mb-2.5">
+                          {entryRange}
                         </p>
+                      )}
+
+                      <div className="flex items-start gap-3.5">
+                        {edu.logoUrl && (
+                          <div className="shrink-0 w-10 h-10 rounded-lg overflow-hidden border border-[var(--line)] bg-[var(--surface)] mt-0.5">
+                            <Image
+                              src={edu.logoUrl}
+                              alt={`${edu.institution} logo`}
+                              width={40}
+                              height={40}
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-xl sm:text-2xl lg:text-[1.9rem] font-semibold tracking-[-0.02em] leading-[1.12] text-[var(--foreground)]">
+                            {edu.degree}
+                            {edu.fieldOfStudy && edu.fieldOfStudy !== edu.degree && (
+                              <span className="font-normal text-[var(--muted)]">
+                                {' '}
+                                — {edu.fieldOfStudy}
+                              </span>
+                            )}
+                          </h3>
+
+                          {edu.institution && (
+                            <p className="mt-1 text-base font-medium text-[var(--foreground)]/75">
+                              {edu.institution}
+                            </p>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Description */}
-                      <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
-                        {chap.description}
-                      </p>
+                      {edu.description && (
+                        <p className="mt-3.5 text-sm sm:text-base text-[var(--muted)] leading-relaxed max-w-[52ch]">
+                          {edu.description}
+                        </p>
+                      )}
 
-                      {/* Location or Grade badge */}
-                      {(chap.location || chap.grade) && (
+                      {(edu.location || edu.grade) && (
                         <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                          {chap.location && (
+                          {edu.location && (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--chip-bg)] border border-[var(--line)] text-[var(--muted)]">
-                              <MapPin className="w-3 h-3 text-[#0B7658]" />
-                              <span>{chap.location}</span>
+                              <MapPin className="w-3 h-3 text-[#0B7658]" aria-hidden="true" />
+                              {edu.location}
                             </span>
                           )}
-                          {chap.grade && (
+                          {edu.grade && (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0B7658]/10 text-[#0B7658] font-mono font-medium">
-                              <Award className="w-3 h-3" />
-                              <span>{chap.grade}</span>
+                              <Award className="w-3 h-3" aria-hidden="true" />
+                              {edu.grade}
                             </span>
                           )}
                         </div>
                       )}
-
-                      {/* Coursework & Focus Highlights */}
-                      {chap.highlights && chap.highlights.length > 0 && (
-                        <ul className="mt-4 pt-3 border-t border-[var(--line)]/50 flex flex-wrap gap-1.5">
-                          {chap.highlights.map((h, i) => (
-                            <li
-                              key={i}
-                              className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--line)] text-[var(--muted)]"
-                            >
-                              {h}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </motion.article>
-                  </div>
-                </div>
-              );
-            })}
+                    </article>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </div>
       </Container>
