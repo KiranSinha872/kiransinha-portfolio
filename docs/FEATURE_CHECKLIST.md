@@ -148,15 +148,15 @@ Portfolio_kiran/
   - Respects `prefers-reduced-motion: reduce`.
 - [x] **Real-Time Subscription:** Maintains `subscribeToSkills` so admin deletions, creations, and edits propagate live without page reloads.
 
-### E. Projects & Showcase (Phase a Implemented & Verified)
+### E. Projects & Showcase (Rebuilt Motion & Verified — `docs/DOORS_MOTION_SPEC.md`)
 - [x] **Interactive Roman Arch Project Doors Wall:**
-  - Architecture matching reference site: Roman arch geometry (`50cqi 50cqi 0 0`), casing molding with multi-tier inset drop shadows.
-  - Authentic door leaves with vertical micro-fluting, brass nameplates with debossed lettering and screw rivets, and antique brass lever handles with keyhole escutcheons.
-  - Dynamic doors generated from real Supabase projects data (3 to 6 doors, prioritizes `featured` and `order`).
-  - Spring-loaded hover interaction cracking the door open (`rotateY(10deg)`), revealing illuminated project artwork inside `.room`, glowing `.sill`, and warm light floor spill (`.pool`).
-  - Floating circular cursor badge (`#doorCursor`) following mouse with smooth transitions.
-  - Click swings door wide (`rotateY(70deg)`) and launches Project Overview Panel.
-  - Full container query responsiveness (`cqi`), keyboard navigation, and `prefers-reduced-motion` fallbacks.
+  - Tunable motion constants and pure spring/push-in math in `src/lib/config/doorsMotion.ts`.
+  - Roman arch geometry (`50cqi 50cqi 0 0`), multi-tier casing molding, vertical micro-fluting, 3D slab thickness edge (`3.4cqi`, `rotateY(-90deg)`), brass nameplates with rivets, and antique brass lever handles (`-32deg` press -> release).
+  - Dynamic doors generated from real Supabase projects data (up to 6 doors, prioritizes `featured` and `order`).
+  - Hover interaction: `dt`-clamped spring (`tension: 120, friction: 14`) cracks door to `7°`, dims sibling doors (`opacity: 0.04`), reveals floating side info (`.dinfo`) from real project fields (`title`, `tagline`, `description`, `tags`), and tracks 1:1 `"Click to enter"` cursor pill via `translate3d`.
+  - Open & close sequence: lever press (`0ms`) -> door swing to `70°` (`170ms`) -> exponential camera push-in (`760ms`, `1500ms`) -> seamless dark veil handoff into `ProjectOverviewModal`; close reverses (`280ms` modal fade -> `1300ms` pull-out -> door springs shut).
+  - Mobile (`< 640px`): sticky `100svh` focused-door horizontal scroll scene with `mobileDwell` curve, swipe navigation, progress dots, and real project info above the door; `prefers-reduced-motion` cross-fades cleanly.
+  - State machine guards against rapid repeated clicks and cleanly aborts on `Escape` mid-animation.
 - [x] **Project Overview Panel (Modal Dialog):**
   - Project index (`PROJECT 01 / 03`), title, tagline, what it does, and problem it solves.
   - Individualized tech stack tags (`project.tags`).
