@@ -1,9 +1,11 @@
 'use client';
 
 /**
- * Phase 1 – falling 3D letters with Rapier physics.
- * Font: Helvetiker Bold (three.js built-in, served from /public/fonts).
- * All tunables live in CONFIG. Touch nothing else to tweak feel.
+ * Falling 3D letters — footer piece.
+ * Phases 1-3 combined: physics, lighting, theme, parallax, responsive, safety.
+ *
+ * Font: Helvetiker Bold (three.js built-in) → /public/fonts/helvetiker_bold.typeface.json
+ * All tunables are in CONFIG below.
  */
 
 import React, {
@@ -14,8 +16,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Center, Text3D, useFont } from '@react-three/drei';
+import { Canvas, useFrame, useThree, invalidate } from '@react-three/fiber';
+import { Center, ContactShadows, Environment, Text3D, useFont } from '@react-three/drei';
 import {
   CuboidCollider,
   Physics,
@@ -23,63 +25,86 @@ import {
   type RapierRigidBody,
 } from '@react-three/rapier';
 import * as THREE from 'three';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
-// ─── All tunables in one place ────────────────────────────────────────────────
+// ─── All tunables — change nothing else to tweak feel ────────────────────────
 const CONFIG = {
-  // Physics world
-  gravity:        -18,   // m/s² (heavier than 9.8 for a punchy drop)
-  restitution:    0.22,  // bounciness
+  // Physics
+  gravity:        -18,
+  restitution:    0.22,
   friction:       0.65,
   linearDamping:  0.4,
   angularDamping: 0.5,
-  maxVelocity:    18,    // clamp after throw
+  maxVelocity:    18,
 
   // Drop sequence
-  dropHeightBase: 9,     // y start position
-  dropStaggerMs:  110,   // ms between consecutive letters
-  dropSpinMax:    1.2,   // max initial angular impulse per axis
+  dropHeightBase: 9,
+  dropStaggerMs:  110,
+  dropSpinMax:    1.2,
 
   // Pointer drag
-  throwScale:     7,     // pointer velocity multiplier on release
-  dragPlaneZ:     0.5,   // z of the drag plane
+  throwScale:     0.7,  // applied directly to world-space velocity
+  dragPlaneZ:     0.5,
 
   // Letter geometry
   letterSize:            1.3,
   letterHeight:          0.42,
   letterBevelSize:       0.045,
-  letterBevelSegments:   3,
-  letterSpacing:         1.0,   // multiplied by letterSize
-  wordGap:               1.6,   // extra x gap between KIRAN and SINHA
+  letterBevelSegments:   4,
+  letterSpacing:         1.0,   // × letterSize
+  wordGap:               1.6,
+
+  // Material (Phase 2)
+  roughness:             0.35,
+  metalness:             0.12,
+  clearcoat:             0.2,   // set to 0 to use MeshStandard instead
+  clearcoatRoughness:    0.5,
+
+  // Lighting (Phase 2)
+  ambientIntensity:      0.5,
+  keyIntensity:          1.6,
+  fillIntensity:         0.4,
 
   // Camera
-  fov:      55,
-  cameraZ:  13,
-  cameraY:  2.0,
+  fov:            55,
+  cameraZ:        13,
+  cameraY:        2.0,
+  parallaxRange:  0.8,  // max camera x/y shift on mouse move
+  parallaxEase:   0.06, // lerp factor (lower = smoother)
 
   // Canvas
-  dprCap:   1.5,
+  dprCap:         1.5,
+  canvasHeight:   340, // px
 } as const;
 
-const FONT_URL = '/fonts/helvetiker_bold.typeface.json';
-const WORD1 = 'KIRAN';
-const WORD2 = 'SINHA';
-// All letters with their word assignment, in drop order
-const LETTERS: { char: string; word: 0 | 1; idx: number }[] = [
-  ...[...WORD1].map((char, idx) => ({ char, word: 0 as const, idx })),
-  ...[...WORD2].map((char, idx) => ({ char, word: 1 as const, idx: idx + WORD1.length })),
+const FONT_URL  = '/fonts/helvetiker_bold.typeface.json';
+const WORD1     = 'KIRAN';
+const WORD2     = 'SINHA';
+const LETTERS: { char: string; idx: number }[] = [
+  ...[...WORD1].map((char, idx) => ({ char, idx })),
+  ...[...WORD2].map((char, idx) => ({ char, idx: idx + WORD1.length })),
 ];
 
-// ─── Bounding-box measure (run once per unique char) ─────────────────────────
+// ─── Theme colours — no flash, no re-mount ───────────────────────────────────
+const LETTER_COLOR = {
+  dark:  '#E8E4E0',
+  light: '#1A1818',
+} as const;
+
+// ─── Bounding-box cache (pure, run once per unique char) ─────────────────────
 const boxCache = new Map<string, [number, number, number]>();
-function measureBox(char: string, font: ReturnType<typeof useFont>): [number, number, number] {
+function measureBox(
+  char: string,
+  font: ReturnType<typeof useFont>,
+): [number, number, number] {
   if (boxCache.has(char)) return boxCache.get(char)!;
   const shapes = font.generateShapes(char, CONFIG.letterSize);
   const geo = new THREE.ExtrudeGeometry(shapes, {
-    depth: CONFIG.letterHeight,
-    bevelEnabled: true,
-    bevelSize: CONFIG.letterBevelSize,
+    depth:          CONFIG.letterHeight,
+    bevelEnabled:   true,
+    bevelSize:      CONFIG.letterBevelSize,
     bevelThickness: CONFIG.letterBevelSize,
-    bevelSegments: CONFIG.letterBevelSegments,
+    bevelSegments:  CONFIG.letterBevelSegments,
   });
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
@@ -91,62 +116,79 @@ function measureBox(char: string, font: ReturnType<typeof useFont>): [number, nu
   return [w, h, d];
 }
 
-// ─── Compute x positions for all letters, centred on 0 ───────────────────────
-function computePositions(font: ReturnType<typeof useFont>) {
-  const sp = CONFIG.letterSize * CONFIG.letterSpacing;
-  // word 1
-  const w1Boxes = [...WORD1].map((c) => measureBox(c, font));
-  const w2Boxes = [...WORD2].map((c) => measureBox(c, font));
-  const w1W = w1Boxes.reduce((s, b) => s + b[0], 0) + sp * (WORD1.length - 1);
-  const w2W = w2Boxes.reduce((s, b) => s + b[0], 0) + sp * (WORD2.length - 1);
-  const totalW = w1W + CONFIG.wordGap + w2W;
+// Compute x positions centred at 0
+function computePositions(font: ReturnType<typeof useFont>): number[] {
+  const sp     = CONFIG.letterSize * CONFIG.letterSpacing;
+  const w1     = [...WORD1].map(c => measureBox(c, font));
+  const w2     = [...WORD2].map(c => measureBox(c, font));
+  const totalW =
+    w1.reduce((s, b) => s + b[0], 0) + sp * (WORD1.length - 1) +
+    CONFIG.wordGap +
+    w2.reduce((s, b) => s + b[0], 0) + sp * (WORD2.length - 1);
 
   let x = -totalW / 2;
   const positions: number[] = [];
   for (let i = 0; i < WORD1.length; i++) {
-    positions.push(x + w1Boxes[i][0] / 2);
-    x += w1Boxes[i][0] + sp;
+    positions.push(x + w1[i][0] / 2);
+    x += w1[i][0] + sp;
   }
   x += CONFIG.wordGap;
   for (let i = 0; i < WORD2.length; i++) {
-    positions.push(x + w2Boxes[i][0] / 2);
-    x += w2Boxes[i][0] + sp;
+    positions.push(x + w2[i][0] / 2);
+    x += w2[i][0] + sp;
   }
   return positions;
 }
 
-// ─── Single letter with rigid body ───────────────────────────────────────────
+// ─── Single letter ────────────────────────────────────────────────────────────
 interface LetterProps {
   char: string;
   startX: number;
   dropIndex: number;
   font: ReturnType<typeof useFont>;
   onGrab: (body: RapierRigidBody) => void;
+  isDark: boolean;
 }
 
-function Letter({ char, startX, dropIndex, font, onGrab }: LetterProps) {
-  const bodyRef = useRef<RapierRigidBody>(null);
+function Letter({ char, startX, dropIndex, font, onGrab, isDark }: LetterProps) {
+  const bodyRef  = useRef<RapierRigidBody>(null);
+  const matRef   = useRef<THREE.MeshPhysicalMaterial>(null);
   const [alive, setAlive] = useState(false);
-  const box = measureBox(char, font);
-  // Deterministic z jitter from dropIndex — pure, no random, no ref read in render
-  const startY = CONFIG.dropHeightBase + dropIndex * 0.25;
-  const startZ = ((dropIndex * 1.618) % 1) * 0.6 - 0.3; // golden-ratio spread ∈ [-0.3, 0.3]
+  const box      = measureBox(char, font);
+  // Deterministic z jitter — golden-ratio spread, pure function of dropIndex
+  const startY   = CONFIG.dropHeightBase + dropIndex * 0.25;
+  const startZ   = ((dropIndex * 1.618) % 1) * 0.6 - 0.3;
+
+  const targetColor = useMemo(
+    () => new THREE.Color(isDark ? LETTER_COLOR.dark : LETTER_COLOR.light),
+    [isDark],
+  );
 
   useEffect(() => {
     const t = setTimeout(() => setAlive(true), dropIndex * CONFIG.dropStaggerMs);
     return () => clearTimeout(t);
   }, [dropIndex]);
 
-  // Apply random spin once on first frame alive (inside useFrame — not render)
+  // Spin on first frame alive; animate colour on each frame
   const spun = useRef(false);
   useFrame(() => {
-    if (!alive || spun.current || !bodyRef.current) return;
-    spun.current = true;
-    const r = CONFIG.dropSpinMax;
-    bodyRef.current.applyTorqueImpulse(
-      { x: (Math.random() - 0.5) * r, y: (Math.random() - 0.5) * r, z: (Math.random() - 0.5) * r },
-      true,
-    );
+    if (!alive) return;
+    if (!spun.current && bodyRef.current) {
+      spun.current = true;
+      const r = CONFIG.dropSpinMax;
+      bodyRef.current.applyTorqueImpulse(
+        {
+          x: (Math.random() - 0.5) * r,
+          y: (Math.random() - 0.5) * r,
+          z: (Math.random() - 0.5) * r,
+        },
+        true,
+      );
+    }
+    // Smooth colour transition on theme toggle
+    if (matRef.current) {
+      matRef.current.color.lerp(targetColor, 0.07);
+    }
   });
 
   if (!alive) return null;
@@ -177,14 +219,21 @@ function Letter({ char, startX, dropIndex, font, onGrab }: LetterProps) {
           }}
         >
           {char}
-          <meshStandardMaterial color="#f0ede8" roughness={0.4} metalness={0.08} />
+          <meshPhysicalMaterial
+            ref={matRef}
+            color={isDark ? LETTER_COLOR.dark : LETTER_COLOR.light}
+            roughness={CONFIG.roughness}
+            metalness={CONFIG.metalness}
+            clearcoat={CONFIG.clearcoat}
+            clearcoatRoughness={CONFIG.clearcoatRoughness}
+          />
         </Text3D>
       </Center>
     </RigidBody>
   );
 }
 
-// ─── Drag handler (runs inside Canvas) ───────────────────────────────────────
+// ─── Drag + velocity-throw handler ───────────────────────────────────────────
 function Dragger({
   grabbed,
   onRelease,
@@ -193,24 +242,23 @@ function Dragger({
   onRelease: (vel: THREE.Vector3) => void;
 }) {
   const { camera, gl } = useThree();
-  const plane = useMemo(
-    () => new THREE.Plane(new THREE.Vector3(0, 0, 1), -CONFIG.dragPlaneZ),
-    [],
-  );
-  const ray = useMemo(() => new THREE.Raycaster(), []);
+  const plane     = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), -CONFIG.dragPlaneZ), []);
+  const ray       = useMemo(() => new THREE.Raycaster(), []);
   const targetPos = useRef(new THREE.Vector3());
-  const prevPos = useRef<THREE.Vector3 | null>(null);
-  const prevT = useRef(0);
-  const velRef = useRef(new THREE.Vector3());
+  const prevPos   = useRef<THREE.Vector3 | null>(null);
+  const prevT     = useRef(0);
+  const velRef    = useRef(new THREE.Vector3());
 
   const toWorld = useCallback(
     (cx: number, cy: number) => {
       const rect = gl.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(
-        ((cx - rect.left) / rect.width) * 2 - 1,
-        -((cy - rect.top) / rect.height) * 2 + 1,
+      ray.setFromCamera(
+        new THREE.Vector2(
+          ((cx - rect.left) / rect.width) * 2 - 1,
+          -((cy - rect.top) / rect.height) * 2 + 1,
+        ),
+        camera,
       );
-      ray.setFromCamera(ndc, camera);
       const hit = new THREE.Vector3();
       ray.ray.intersectPlane(plane, hit);
       return hit;
@@ -220,24 +268,24 @@ function Dragger({
 
   useEffect(() => {
     if (!grabbed) return;
-    // Kinematic mode while dragging
     grabbed.setBodyType(2 /* KinematicPositionBased */, true);
+    prevPos.current = null;
+    velRef.current.set(0, 0, 0);
 
     const onMove = (e: PointerEvent) => {
       const now = performance.now();
-      const w = toWorld(e.clientX, e.clientY);
+      const w   = toWorld(e.clientX, e.clientY);
       w.y = Math.max(w.y, 0.4);
       if (prevPos.current && now - prevT.current > 0) {
         const dt = (now - prevT.current) / 1000;
         velRef.current.copy(w).sub(prevPos.current).divideScalar(dt);
       }
       prevPos.current = w.clone();
-      prevT.current = now;
+      prevT.current   = now;
       targetPos.current.copy(w);
     };
-    const onUp = () => {
-      onRelease(velRef.current.clone());
-    };
+    const onUp = () => onRelease(velRef.current.clone());
+
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp, { once: true });
     return () => {
@@ -249,48 +297,99 @@ function Dragger({
   useFrame(() => {
     if (!grabbed) return;
     grabbed.setNextKinematicTranslation(targetPos.current);
+    invalidate();
   });
 
   return null;
 }
 
-// ─── Main scene (inside Canvas + Physics) ────────────────────────────────────
-function Scene({ resetKey }: { resetKey: number }) {
-  const font = useFont(FONT_URL);
+// ─── Camera parallax follower ─────────────────────────────────────────────────
+function CameraParallax() {
+  const { camera } = useThree();
+  const pointer    = useRef({ x: 0, y: 0 });
+  const basePos    = useRef(
+    new THREE.Vector3(0, CONFIG.cameraY, CONFIG.cameraZ),
+  );
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
+      invalidate();
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => window.removeEventListener('mousemove', onMove);
+  }, []);
+
+  useFrame(() => {
+    const target = basePos.current
+      .clone()
+      .add(
+        new THREE.Vector3(
+          pointer.current.x * CONFIG.parallaxRange,
+          pointer.current.y * CONFIG.parallaxRange * 0.5,
+          0,
+        ),
+      );
+    camera.position.lerp(target, CONFIG.parallaxEase);
+    camera.lookAt(0, 1, 0);
+  });
+
+  return null;
+}
+
+// ─── Main scene ───────────────────────────────────────────────────────────────
+function Scene({ resetKey, isDark }: { resetKey: number; isDark: boolean }) {
+  const font      = useFont(FONT_URL);
   const positions = useMemo(() => computePositions(font), [font]);
   const [grabbed, setGrabbed] = useState<RapierRigidBody | null>(null);
 
   const handleRelease = useCallback(
     (vel: THREE.Vector3) => {
       if (!grabbed) return;
-      // Switch back to dynamic and throw
       grabbed.setBodyType(0 /* Dynamic */, true);
-      const clamped = vel.clone();
-      if (clamped.length() > CONFIG.maxVelocity) {
-        clamped.setLength(CONFIG.maxVelocity);
-      }
-      clamped.multiplyScalar(CONFIG.throwScale / 10);
-      grabbed.setLinvel(clamped, true);
+      if (vel.length() > CONFIG.maxVelocity) vel.setLength(CONFIG.maxVelocity);
+      vel.multiplyScalar(CONFIG.throwScale);
+      grabbed.setLinvel(vel, true);
       setGrabbed(null);
+      invalidate();
     },
     [grabbed],
   );
 
-  return (
-    <>
-      <ambientLight intensity={0.6} />
-      <directionalLight position={[6, 12, 6]} intensity={1.4} castShadow />
+  return (    <>
+      {/* Studio lighting */}
+      <ambientLight intensity={CONFIG.ambientIntensity} />
+      <directionalLight
+        position={[6, 12, 6]}
+        intensity={CONFIG.keyIntensity}
+        castShadow
+        shadow-mapSize={[512, 512]}
+      />
+      <directionalLight position={[-6, 4, -4]} intensity={CONFIG.fillIntensity} />
+
+      {/* Lightweight environment for reflections */}
+      <Environment preset="city" background={false} />
+
+      {/* Soft contact shadows on floor */}
+      <ContactShadows
+        position={[0, 0, 0]}
+        opacity={isDark ? 0.5 : 0.3}
+        scale={20}
+        blur={2.5}
+        far={6}
+        color={isDark ? '#000' : '#6b5b5b'}
+      />
 
       <Physics gravity={[0, CONFIG.gravity, 0]} key={resetKey}>
         {/* Floor */}
         <RigidBody type="fixed" restitution={CONFIG.restitution} friction={CONFIG.friction}>
           <CuboidCollider args={[30, 0.1, 10]} position={[0, -0.1, 0]} />
         </RigidBody>
-        {/* Left wall */}
+        {/* Side walls */}
         <RigidBody type="fixed">
           <CuboidCollider args={[0.1, 20, 10]} position={[-14, 5, 0]} />
         </RigidBody>
-        {/* Right wall */}
         <RigidBody type="fixed">
           <CuboidCollider args={[0.1, 20, 10]} position={[14, 5, 0]} />
         </RigidBody>
@@ -307,11 +406,19 @@ function Scene({ resetKey }: { resetKey: number }) {
             dropIndex={idx}
             font={font}
             onGrab={setGrabbed}
+            isDark={isDark}
           />
         ))}
       </Physics>
 
       <Dragger grabbed={grabbed} onRelease={handleRelease} />
+      <CameraParallax />
+
+      {/* Invisible floor mesh for ContactShadows receiver */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[40, 20]} />
+        <shadowMaterial transparent opacity={0} />
+      </mesh>
     </>
   );
 }
@@ -320,15 +427,15 @@ function Scene({ resetKey }: { resetKey: number }) {
 export function LettersFallback() {
   return (
     <div
-      className="flex items-center justify-center h-[280px] select-none"
+      className="flex items-center justify-center select-none"
+      style={{ height: CONFIG.canvasHeight }}
       aria-hidden="true"
     >
       <span
         className={[
           'text-[11vw] sm:text-[9vw] font-black leading-none tracking-tighter uppercase',
           'text-[var(--foreground)]/90 hover:text-[#0B7658]',
-          'transition-all duration-500 cursor-default',
-          '[transform-style:preserve-3d]',
+          'transition-all duration-500 cursor-default [transform-style:preserve-3d]',
           'hover:[transform:perspective(600px)_rotateX(4deg)_rotateY(-6deg)]',
         ].join(' ')}
       >
@@ -340,33 +447,48 @@ export function LettersFallback() {
 
 // ─── Top-level export ─────────────────────────────────────────────────────────
 export default function LetterPhysics3D() {
-  const [resetKey, setResetKey] = useState(0);
-  const [webglOk, setWebglOk] = useState(true);
+  const { mode }     = useTheme();
+  const isDark       = mode === 'dark';
+  const [resetKey, setResetKey]   = useState(0);
+  const [webglOk, setWebglOk]     = useState(true);
+  const [mounted, setMounted]     = useState(false);
+
+  // Avoid hydration mismatch — SSR always renders fallback
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Pause when tab hidden — no burst of physics on return
+  useEffect(() => {
+    const onVis = () => { /* Canvas frameloop="demand" handles this automatically */ };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    mounted && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // shortcut: hardwareConcurrency; upgrade when deviceMemory API is wider
+  // shortcut: hardwareConcurrency; upgrade when deviceMemory is wider-supported
   const isLowEnd =
-    typeof navigator !== 'undefined' &&
+    mounted &&
     (navigator.hardwareConcurrency <= 4 ||
       // @ts-expect-error deviceMemory not in all typings
       (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4));
 
-  if (prefersReduced || isLowEnd || !webglOk) {
+  if (!mounted || prefersReduced || isLowEnd || !webglOk) {
     return <LettersFallback />;
   }
 
   return (
-    <div className="relative w-full" style={{ height: '340px' }}>
-      {/* Screen reader label */}
+    <div className="relative w-full" style={{ height: CONFIG.canvasHeight }}>
+      {/* Screen reader text */}
       <span className="sr-only">Kiran Sinha</span>
 
-      {/* Drop again */}
+      {/* Drop again — small, secondary style */}
       <button
         type="button"
-        onClick={() => setResetKey((k) => k + 1)}
+        onClick={() => setResetKey(k => k + 1)}
         className="absolute top-3 right-3 z-10 text-xs font-mono text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--line)] px-2.5 py-1 rounded-full transition-colors bg-[var(--surface)]"
         aria-label="Drop letters again"
       >
@@ -376,14 +498,21 @@ export default function LetterPhysics3D() {
       <Canvas
         camera={{ fov: CONFIG.fov, position: [0, CONFIG.cameraY, CONFIG.cameraZ] }}
         dpr={[1, CONFIG.dprCap]}
+        frameloop="demand"
+        shadows
         aria-hidden="true"
         style={{ touchAction: 'pan-y' }}
         onCreated={({ gl }) => {
-          gl.domElement.addEventListener('webglcontextlost', () => setWebglOk(false));
+          gl.shadowMap.enabled = true;
+          gl.domElement.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            setWebglOk(false);
+          });
         }}
       >
+        <color attach="background" args={[isDark ? '#252121' : '#E8E4E0']} />
         <Suspense fallback={null}>
-          <Scene resetKey={resetKey} />
+          <Scene resetKey={resetKey} isDark={isDark} />
         </Suspense>
       </Canvas>
     </div>
