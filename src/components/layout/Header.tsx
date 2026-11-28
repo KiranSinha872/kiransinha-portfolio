@@ -135,8 +135,8 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
             type="button"
             onClick={toggleMode}
             className="p-2 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] hover:bg-[var(--chip-bg-h)] text-[var(--foreground)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658]"
-            aria-label={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
-            title={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
+            aria-label={`Switch to ${mounted && mode === 'dark' ? 'light' : 'dark'} mode`}
+            title={`Switch to ${mounted && mode === 'dark' ? 'light' : 'dark'} mode`}
           >
             {mounted ? (
               mode === 'dark' ? (
