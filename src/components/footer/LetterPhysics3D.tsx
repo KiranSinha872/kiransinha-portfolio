@@ -17,7 +17,7 @@ import React, {
   useState,
 } from 'react';
 import { Canvas, useFrame, useThree, invalidate } from '@react-three/fiber';
-import { Center, ContactShadows, Environment, Text3D, useFont } from '@react-three/drei';
+import { Center, ContactShadows, Environment, Lightformer, Text3D, useFont } from '@react-three/drei';
 import {
   CuboidCollider,
   Physics,
@@ -368,8 +368,12 @@ function Scene({ resetKey, isDark }: { resetKey: number; isDark: boolean }) {
       />
       <directionalLight position={[-6, 4, -4]} intensity={CONFIG.fillIntensity} />
 
-      {/* Lightweight environment for reflections */}
-      <Environment preset="city" background={false} />
+      {/* Procedural studio environment — no external HDR fetch */}
+      <Environment resolution={64} frames={1}>
+        <Lightformer intensity={1.5} position={[0, 8, 4]} scale={[12, 4, 1]} rotation={[Math.PI / 3, 0, 0]} />
+        <Lightformer intensity={0.8} position={[-8, 2, 2]} scale={[6, 6, 1]} rotation={[0, Math.PI / 2, 0]} />
+        <Lightformer intensity={0.6} position={[8, 2, 2]} scale={[6, 6, 1]} rotation={[0, -Math.PI / 2, 0]} />
+      </Environment>
 
       {/* Soft contact shadows on floor */}
       <ContactShadows
