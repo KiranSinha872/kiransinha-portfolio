@@ -5,6 +5,12 @@ import { useTheme } from '@/components/theme/ThemeProvider';
 
 export default function PullCord() {
   const { mode, toggleMode } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const effectiveMode = mounted ? mode : 'light';
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hitRef = useRef<HTMLButtonElement>(null);
@@ -634,8 +640,8 @@ export default function PullCord() {
         id="cordHit"
         type="button"
         role="switch"
-        aria-checked={mode === 'dark'}
-        aria-label={`Toggle theme (pull the cord). Current: ${mode} mode`}
+        aria-checked={effectiveMode === 'dark'}
+        aria-label={`Toggle theme (pull the cord). Current: ${effectiveMode} mode`}
         title="Pull cord to toggle theme"
         className="absolute left-0 top-0 w-16 h-16 -ml-8 -mt-8 rounded-full pointer-events-auto touch-none cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-[#0B7658] focus-visible:outline-offset-2 opacity-0 hover:opacity-10 transition-opacity bg-white/20"
       />
