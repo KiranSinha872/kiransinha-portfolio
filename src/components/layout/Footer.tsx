@@ -6,7 +6,6 @@ import { Lock, ArrowUp } from 'lucide-react';
 import { GitHubIcon, LinkedInIcon } from '@/components/ui/PlatformIcons';
 import { subscribeToProfile } from '@/lib/services/firestore';
 import type { Profile } from '@/types';
-import LazyLetters from '@/components/footer/LazyLetters';
 
 interface FooterProps {
   profile?: Profile | null;
@@ -129,13 +128,19 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
           </button>
         </div>
 
-        {/* 3D falling letters — lazy loaded when footer nears viewport */}
-        <LazyLetters />
+        {/* Giant Viewport-Scaled Name Wordmark (Matching Reference Spec) */}
+        <div className="w-full overflow-hidden select-none py-2 text-center" aria-hidden="true">
+          <span className="block text-[13.5vw] font-black leading-none tracking-tighter uppercase text-[var(--foreground)]/90 hover:text-[#0B7658] transition-colors duration-500">
+            {name}
+          </span>
+        </div>
 
         {/* Bottom Credits & Legal Row */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-[var(--line)] text-xs text-[var(--muted)] font-mono">
           <div className="flex items-center gap-3">
             <span>© {currentYear} {name}. All rights reserved.</span>
+            <span>•</span>
+            <span className="text-[var(--muted)]/80">Design inspired by Rishi Thakor</span>
           </div>
 
           <div className="flex items-center gap-4">

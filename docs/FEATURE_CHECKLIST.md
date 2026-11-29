@@ -210,12 +210,12 @@ Portfolio_kiran/
   - Direct links to LinkedIn and GitHub.
 
 ### J. Architectural Footer & Back-to-Top (Phase f Implemented & Verified)
-- [x] **3D Falling Letters:** "KIRAN SINHA" extruded in Helvetiker Bold, dropped with Rapier physics, grabbable/throwable with pointer. Studio lighting, satin `MeshPhysicalMaterial`, `ContactShadows`, camera parallax. Theme-aware colour (dark/light) transitions without re-mount. Lazy-loaded (IntersectionObserver + `next/dynamic ssr:false`). Fallback for `prefers-reduced-motion`, low-end devices, no WebGL, context loss. `frameloop="demand"` — idle at rest. "Drop again" button. `sr-only` text for screen readers.
+- [x] **Giant Viewport Wordmark:** Fluid responsive `KIRAN SINHA` wordmark auto-scaled to viewport width.
 - [x] **Circular Progress Back-To-Top Button:** Interactive SVG circular scroll progress ring tracking page depth with smooth scroll-to-top handler.
 - [x] **Credits & Administration:**
+  - "Design inspired by Rishi Thakor" credit.
   - Copyright statement and social icon links.
   - Discreet lock icon linking to `/admin/login`.
-  - "Design inspired by Rishi Thakor" credit removed.
 
 ### K. Admin Portal & Data Management
 - [ ] **Authentication:** Supabase Auth session guard with middleware protection.
