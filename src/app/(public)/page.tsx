@@ -1,10 +1,12 @@
 import PublicHero from '@/components/sections/Hero';
+import AboutExpandingCard from '@/components/about/AboutExpandingCard';
 import JourneySection from '@/components/sections/JourneySection';
 import SkillsSection from '@/components/sections/SkillsSection';
 import ProjectsSection from '@/components/sections/ProjectsSection';
 import CertificationsSection from '@/components/sections/CertificationsSection';
 import CodingProfilesSection from '@/components/sections/CodingProfilesSection';
 import ContactSection from '@/components/sections/ContactSection';
+import { ABOUT_COPY } from '@/config/about';
 import {
   getProfile,
   getProjectsList,
@@ -25,12 +27,19 @@ export default async function PortfolioPage() {
     getCertificationsList(),
   ]);
 
+  const bio = (profile?.about || profile?.bio || ABOUT_COPY.fallbackBio).trim();
+
   return (
     <div className="flex flex-col">
       {/* 1. Hero Section */}
       <PublicHero profile={profile} />
 
-      {/* 2. Academic & Development Journey (About & Education) */}
+      {/* 2. About — expanding card, scroll-driven */}
+      <section id="about">
+        <AboutExpandingCard bio={bio} />
+      </section>
+
+      {/* 3. Academic & Development Journey (About & Education) */}
       <JourneySection education={education} profile={profile} />
 
       {/* 3. Skills & Toolkit Section */}
