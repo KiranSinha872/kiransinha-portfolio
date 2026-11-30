@@ -61,31 +61,31 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-8 border-b border-[var(--line)]/70">
           <div className="flex items-center gap-6 text-xs font-mono">
             <Link
-              href="#home"
+              href="/#home"
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
             >
               Home
             </Link>
             <Link
-              href="#about"
+              href="/#about"
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
             >
               Journey
             </Link>
             <Link
-              href="#skills"
+              href="/#skills"
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
             >
               Skills
             </Link>
             <Link
-              href="#projects"
+              href="/#projects"
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
             >
               Projects
             </Link>
             <Link
-              href="#contact"
+              href="/#contact"
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
             >
               Contact

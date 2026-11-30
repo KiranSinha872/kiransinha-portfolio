@@ -217,6 +217,10 @@ Portfolio_kiran/
   - Copyright statement and social icon links.
   - Discreet lock icon linking to `/admin/login`.
 
+### J2. Standalone `/about` Expanding Card Page
+- [x] **Scroll-Driven Expanding Card (`/about`):** GSAP + ScrollTrigger (`scrub: 0.6`, `300vh` pin) synced with Lenis smooth scroll, theme-aware cross-fading alpine backgrounds (`bg-light.webp` / `bg-dark.webp`), `clip-path: inset(...)` card reveal, `2.4x -> 1.0x` image zoom-out, split `"ABOUT ME"` `<h1>` title, dynamic bio from `getProfile()`, and `prefers-reduced-motion` static fallback.
+- [ ] Replace About card placeholder image before production deploy.
+
 ### K. Admin Portal & Data Management
 - [ ] **Authentication:** Supabase Auth session guard with middleware protection.
 - [ ] **CRUD Operations:** Preserved management for Profile, Skills, Projects, Certifications, Education, and Contact Messages.
