@@ -151,7 +151,7 @@ describe('Supabase Data Layer Mappers', () => {
   // 3. Skill Mappers
   // ----------------------------------------------------------------------------
   describe('Skill Mappers', () => {
-    it('maps SkillRow to Skill model with category cast and sort_order -> order', () => {
+    it('maps SkillRow to Skill model without returning proficiency', () => {
       const row: SkillRow = {
         id: '22222222-2222-2222-2222-222222222222',
         name: 'PostgreSQL',
@@ -168,24 +168,23 @@ describe('Supabase Data Layer Mappers', () => {
       assert.equal(model.id, row.id);
       assert.equal(model.name, 'PostgreSQL');
       assert.equal(model.category, 'Database');
-      assert.equal(model.proficiency, 95);
+      assert.equal('proficiency' in model, false);
       assert.equal(model.iconUrl, 'https://example.com/postgres.svg');
       assert.equal(model.featured, true);
       assert.equal(model.order, 1);
     });
 
-    it('maps Skill model to SkillRow with order -> sort_order', () => {
+    it('creates and maps a Skill without a percentage field', () => {
       const model: Skill = {
         name: 'Docker',
         category: 'Tools',
-        proficiency: 85,
         order: 4,
       };
 
       const row = skillModelToRow(model);
       assert.equal(row.name, 'Docker');
       assert.equal(row.category, 'Tools');
-      assert.equal(row.proficiency, 85);
+      assert.equal(row.proficiency, undefined);
       assert.equal(row.sort_order, 4);
     });
   });
