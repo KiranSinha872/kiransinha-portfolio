@@ -239,7 +239,6 @@ export function skillRowToModel(row: SkillRow): Skill {
     id: row.id,
     name: row.name,
     category: row.category as SkillCategory,
-    proficiency: row.proficiency ?? undefined,
     iconUrl: row.icon_url || undefined,
     featured: row.featured ?? false,
     order: row.sort_order ?? 1,
@@ -253,7 +252,6 @@ export function skillModelToRow(model: Partial<Skill>): Partial<SkillRow> {
   if (model.id !== undefined) row.id = model.id;
   if (model.name !== undefined) row.name = model.name;
   if (model.category !== undefined) row.category = model.category;
-  if (model.proficiency !== undefined) row.proficiency = model.proficiency;
   if (model.iconUrl !== undefined) row.icon_url = model.iconUrl;
   if (model.featured !== undefined) row.featured = model.featured;
   if (model.order !== undefined) row.sort_order = model.order;

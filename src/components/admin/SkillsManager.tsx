@@ -51,7 +51,6 @@ export default function SkillsManager() {
   const [form, setForm] = useState<Omit<Skill, 'id'>>({
     name: '',
     category: 'Programming',
-    proficiency: 90,
     featured: false,
     order: 0,
   });
@@ -91,7 +90,6 @@ export default function SkillsManager() {
     setForm({
       name: '',
       category: defaultCategory || activeCategories[0] || 'Programming',
-      proficiency: 90,
       featured: false,
       order: list.length + 1,
     });
@@ -103,7 +101,6 @@ export default function SkillsManager() {
     setForm({
       name: item.name,
       category: item.category,
-      proficiency: item.proficiency ?? 90,
       featured: item.featured ?? false,
       order: item.order ?? 1,
     });
@@ -344,11 +341,6 @@ export default function SkillsManager() {
                         className="flex items-center gap-1.5 pl-2 pr-1 py-1 rounded border border-gray-200 bg-gray-50 text-xs text-gray-800"
                       >
                         <span className="font-medium">{skill.name}</span>
-                        {skill.proficiency && (
-                          <span className="text-[10px] text-gray-500 font-mono">
-                            {skill.proficiency}%
-                          </span>
-                        )}
                         <div className="flex items-center gap-0.5 pl-1 border-l border-gray-200 text-gray-500">
                           <button
                             type="button"

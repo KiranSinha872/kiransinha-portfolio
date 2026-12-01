@@ -61,7 +61,6 @@ export interface Skill {
   id?: string;
   name: string;
   category: SkillCategory;
-  proficiency?: number;
   iconUrl?: string;
   featured?: boolean;
   order?: number;
