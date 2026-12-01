@@ -222,7 +222,7 @@ Portfolio_kiran/
 - [ ] Replace About card placeholder image before production deploy.
 
 ### J3. Live Coding Profiles & Open Source Sections
-- [x] **Live Coding Profiles (`#profiles`):** LeetCode, Codeforces, CodeChef, and GitHub cards backed by `/api/profile-stats` (`Promise.allSettled`, 8s timeout, 30-min server SWR, 10-min client polling while visible + focus refresh, `AnimatedNumber` count-up with `prefers-reduced-motion` support).
+- [x] **Live Coding Profiles (`#profiles`):** LeetCode, Codeforces, CodeChef, and GitHub cards backed by `/api/profile-stats` (`Promise.allSettled`, 8s timeout, 30-min server SWR, 10-min client polling while visible + focus refresh, `AnimatedNumber` count-up with `prefers-reduced-motion` support), custom SVG brand tiles in `public/images/platforms/`, and full-card accessible external links.
 - [x] **Open Source (`#open-source`):** External PRs raised & merged counts + latest 6 external PRs with status pills (`merged`, `open`, `closed`) and `"View all on GitHub"` link.
 - [ ] Apply `supabase/migrations/005_profile_stats_cache.sql` and configure `GITHUB_TOKEN` (and optional `SUPABASE_SERVICE_ROLE_KEY`) in `.env.local` and Vercel.
 
