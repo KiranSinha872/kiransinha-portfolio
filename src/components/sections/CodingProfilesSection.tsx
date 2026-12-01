@@ -1,15 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import type { Profile } from '@/types';
-import { ExternalLink, Terminal, Flame, Code2, Info } from 'lucide-react';
-import { GitHubIcon } from '@/components/ui/PlatformIcons';
+import { ExternalLink, Info } from 'lucide-react';
 import Container from '@/components/ui/Container';
 import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import { resolveProfileAccounts } from '@/config/profiles';
 import { getCodeforcesRankColor } from '@/lib/profile-stats/codeforces';
 import { formatFreshnessLabel } from '@/lib/profile-stats/format';
 import type { ProfileStatsPayload } from '@/lib/profile-stats/types';
+
+const emptySubscribe = () => () => {};
 
 interface CodingProfilesSectionProps {
   profile?: Profile | null;
@@ -24,8 +26,14 @@ function CardUnavailable({ message }: { message?: string }) {
   );
 }
 
+const CARD_CLASS =
+  'group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--background)] hover:border-[#0B7658]/50 hover:-translate-y-0.5 hover:shadow-xs active:scale-[0.985] transition-all duration-200 min-h-[250px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]';
+
 export default function CodingProfilesSection({ profile, stats }: CodingProfilesSectionProps) {
   const accounts = resolveProfileAccounts(profile);
+  const { mode } = useTheme();
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isDark = mounted && mode === 'dark';
 
   const lc = stats.leetcode;
   const cf = stats.codeforces;
@@ -59,13 +67,28 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             href={accounts.leetcode.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--background)] hover:border-[#0B7658]/50 hover:shadow-xs transition-all duration-200 min-h-[250px]"
+            aria-label="Open LeetCode profile (opens in a new tab)"
+            className={CARD_CLASS}
           >
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Terminal className="w-5 h-5 text-[#0B7658]" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 p-1.5 group-hover:scale-105 transition-transform">
+                    {/* Soft circular backing in dark mode so the black bracket stays legible */}
+                    <span
+                      className={`w-7 h-7 flex items-center justify-center rounded-full ${
+                        isDark ? 'bg-white/95 p-1' : ''
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={accounts.leetcode.icon}
+                        alt=""
+                        width={24}
+                        height={24}
+                        className="w-full h-full object-contain"
+                      />
+                    </span>
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-[var(--foreground)] tracking-tight">
@@ -76,7 +99,10 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
                     </span>
                   </div>
                 </div>
-                <ExternalLink className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0" />
+                <ExternalLink
+                  className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0"
+                  aria-hidden="true"
+                />
               </div>
 
               {lc.data ? (
@@ -111,10 +137,13 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
               )}
             </div>
 
-            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between text-[11px] font-mono text-[var(--muted)]">
-              <span>{formatFreshnessLabel(lc.updatedAt, lc.isStale)}</span>
-              <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
-                ↗
+            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
+              <span className="truncate">{formatFreshnessLabel(lc.updatedAt, lc.isStale)}</span>
+              <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
+                <span>View Profile</span>
+                <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
+                  ↗
+                </span>
               </span>
             </div>
           </a>
@@ -124,13 +153,21 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             href={accounts.codeforces.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--background)] hover:border-[#0B7658]/50 hover:shadow-xs transition-all duration-200 min-h-[250px]"
+            aria-label="Open Codeforces profile (opens in a new tab)"
+            className={CARD_CLASS}
           >
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Code2 className="w-5 h-5 text-blue-500" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 p-2 group-hover:scale-105 transition-transform">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={accounts.codeforces.icon}
+                      alt=""
+                      width={24}
+                      height={24}
+                      className="w-6 h-6 object-contain"
+                    />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-[var(--foreground)] tracking-tight">
@@ -141,7 +178,10 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
                     </span>
                   </div>
                 </div>
-                <ExternalLink className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0" />
+                <ExternalLink
+                  className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0"
+                  aria-hidden="true"
+                />
               </div>
 
               {cf.data ? (
@@ -187,10 +227,13 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
               )}
             </div>
 
-            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between text-[11px] font-mono text-[var(--muted)]">
-              <span>{formatFreshnessLabel(cf.updatedAt, cf.isStale)}</span>
-              <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
-                ↗
+            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
+              <span className="truncate">{formatFreshnessLabel(cf.updatedAt, cf.isStale)}</span>
+              <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
+                <span>View Profile</span>
+                <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
+                  ↗
+                </span>
               </span>
             </div>
           </a>
@@ -200,13 +243,27 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             href={accounts.codechef.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--background)] hover:border-[#0B7658]/50 hover:shadow-xs transition-all duration-200 min-h-[250px]"
+            aria-label="Open CodeChef profile (opens in a new tab)"
+            className={CARD_CLASS}
           >
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Flame className="w-5 h-5 text-amber-500" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 p-1.5 group-hover:scale-105 transition-transform">
+                    <span
+                      className={`w-7 h-7 flex items-center justify-center rounded-full ${
+                        isDark ? 'bg-white/90 p-0.5' : ''
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={accounts.codechef.icon}
+                        alt=""
+                        width={26}
+                        height={26}
+                        className="w-full h-full object-contain"
+                      />
+                    </span>
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-[var(--foreground)] tracking-tight">
@@ -217,7 +274,10 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
                     </span>
                   </div>
                 </div>
-                <ExternalLink className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0" />
+                <ExternalLink
+                  className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0"
+                  aria-hidden="true"
+                />
               </div>
 
               {cc.data ? (
@@ -257,10 +317,13 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
               )}
             </div>
 
-            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between text-[11px] font-mono text-[var(--muted)]">
-              <span>{formatFreshnessLabel(cc.updatedAt, cc.isStale)}</span>
-              <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
-                ↗
+            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
+              <span className="truncate">{formatFreshnessLabel(cc.updatedAt, cc.isStale)}</span>
+              <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
+                <span>View Profile</span>
+                <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
+                  ↗
+                </span>
               </span>
             </div>
           </a>
@@ -270,13 +333,22 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             href={accounts.github.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--background)] hover:border-[#0B7658]/50 hover:shadow-xs transition-all duration-200 min-h-[250px]"
+            aria-label="Open GitHub profile (opens in a new tab)"
+            className={CARD_CLASS}
           >
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <GitHubIcon className="w-5 h-5 text-[var(--foreground)]" />
+                  <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 p-2 group-hover:scale-105 transition-transform">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={accounts.github.icon}
+                      alt=""
+                      width={24}
+                      height={24}
+                      style={{ filter: isDark ? 'invert(1)' : undefined }}
+                      className="w-6 h-6 object-contain transition-[filter] duration-200"
+                    />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-[var(--foreground)] tracking-tight">
@@ -287,7 +359,10 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
                     </span>
                   </div>
                 </div>
-                <ExternalLink className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0" />
+                <ExternalLink
+                  className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors shrink-0"
+                  aria-hidden="true"
+                />
               </div>
 
               {gh.data ? (
@@ -316,10 +391,13 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
               )}
             </div>
 
-            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between text-[11px] font-mono text-[var(--muted)]">
-              <span>{formatFreshnessLabel(gh.updatedAt, gh.isStale)}</span>
-              <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
-                ↗
+            <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
+              <span className="truncate">{formatFreshnessLabel(gh.updatedAt, gh.isStale)}</span>
+              <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
+                <span>View Profile</span>
+                <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
+                  ↗
+                </span>
               </span>
             </div>
           </a>

@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import Container from '@/components/ui/Container';
 import ProjectCard from '@/components/ui/ProjectCard';
 import { getProfile, getProjectsList } from '@/lib/services/firestore';
+import { PROFILE_ACCOUNTS } from '@/config/profiles';
 
 export const revalidate = 60;
 
@@ -20,7 +21,7 @@ export default async function AllProjectsPage() {
   ]);
 
   const allProjects = projects && projects.length > 0 ? projects : [];
-  const githubUrl = profile?.githubUrl || 'https://github.com';
+  const githubUrl = profile?.githubUrl || PROFILE_ACCOUNTS.github.url;
 
   return (
     <div className="py-12 sm:py-16 lg:py-20 bg-[var(--background)] text-[var(--foreground)] min-h-[calc(100vh-140px)] border-b border-[var(--line)] transition-colors duration-250">
