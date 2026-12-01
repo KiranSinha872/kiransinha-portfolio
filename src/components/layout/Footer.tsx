@@ -59,7 +59,7 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
       <div className="shell space-y-12">
         {/* Top Navigation & Back-to-Top Row */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-8 border-b border-[var(--line)]/70">
-          <div className="flex items-center gap-6 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-5 sm:gap-6 text-xs font-mono">
             <Link
               href="/#home"
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
@@ -67,7 +67,7 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
               Home
             </Link>
             <Link
-              href="/#about"
+              href="/#education"
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
             >
               Journey
@@ -77,6 +77,18 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
               className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
             >
               Skills
+            </Link>
+            <Link
+              href="/#profiles"
+              className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
+            >
+              Profiles
+            </Link>
+            <Link
+              href="/#open-source"
+              className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
+            >
+              Open Source
             </Link>
             <Link
               href="/#projects"

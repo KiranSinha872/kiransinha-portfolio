@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, X, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import type { Profile } from '@/types';
@@ -10,11 +11,12 @@ const emptySubscribe = () => () => {};
 
 const NAV_LINKS = [
   { name: 'About', href: '/#about' },
+  { name: 'Education', href: '/#education' },
   { name: 'Skills', href: '/#skills' },
+  { name: 'Profiles', href: '/#profiles' },
+  { name: 'Open Source', href: '/#open-source' },
   { name: 'Projects', href: '/#projects' },
   { name: 'Certifications', href: '/#certifications' },
-  { name: 'Education', href: '/#education' },
-  { name: 'Profiles', href: '/#coding-profiles' },
   { name: 'Contact', href: '/#contact' },
 ];
 
@@ -28,6 +30,22 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
   const [localTime, setLocalTime] = useState<string>('');
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const { mode, toggleMode } = useTheme();
+  const pathname = usePathname();
+
+  const handleHashClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (pathname === '/' && href.startsWith('/#')) {
+      const id = href.slice(2);
+      const target = document.getElementById(id);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth' });
+        window.history.pushState(null, '', href);
+        setIsOpen(false);
+      }
+    } else {
+      setIsOpen(false);
+    }
+  };
 
   useEffect(() => {
     const updateTime = () => {
@@ -123,6 +141,7 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
               <Link
                 key={link.name}
                 href={link.href}
+                onClick={(e) => handleHashClick(e, link.href)}
                 className="px-2.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658]"
               >
                 {link.name}
@@ -171,7 +190,7 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
               <Link
                 key={link.name}
                 href={link.href}
-                onClick={() => setIsOpen(false)}
+                onClick={(e) => handleHashClick(e, link.href)}
                 className="py-2 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--foreground)] hover:text-[#0B7658] transition-colors"
               >
                 {link.name}
