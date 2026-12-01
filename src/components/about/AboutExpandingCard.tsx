@@ -137,8 +137,9 @@ export default function AboutExpandingCard({ bio }: AboutExpandingCardProps) {
           },
           ABOUT_MOTION.titleSplitStart,
         )
-        .to(
+        .fromTo(
           cardLayerRef.current,
+          { clipPath: clipFrom },
           {
             clipPath: clipTo,
             ease: 'power2.inOut',

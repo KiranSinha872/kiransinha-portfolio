@@ -31,16 +31,16 @@ export const ABOUT_MOTION = {
   titleSlideMobileVw: 48,
   titleBlurPx: 6,
 
-  // Card clip-path expansion (uses inset(... round ...) on full-size layer)
+  // Card clip-path expansion (2-value % inset matches computed style so GSAP scales symmetrically)
   cardExpandStart: 0.2,
   cardExpandDuration: 0.5,
-  clipDesktopFrom: 'inset(34vh 39vw 34vh 39vw round 24px)',
-  clipDesktopTo: 'inset(7vh 4vw 7vh 4vw round 20px)',
-  clipMobileFrom: 'inset(30vh 20vw 30vh 20vw round 20px)',
-  clipMobileTo: 'inset(10vh 3vw 10vh 3vw round 16px)',
+  clipDesktopFrom: 'inset(34% 39% round 24px)',
+  clipDesktopTo: 'inset(7% 4% round 20px)',
+  clipMobileFrom: 'inset(30% 20% round 20px)',
+  clipMobileTo: 'inset(10% 3% round 16px)',
 
-  // Card image zoom-out (origin on hand/marker area, left-centre lower)
-  imageOrigin: '38% 62%',
+  // Card image zoom-out from exact centre so expansion is symmetric
+  imageOrigin: '50% 50%',
   imageScaleDesktopStart: 2.4,
   imageScaleMobileStart: 2.2,
   imageScaleEnd: 1.0,
