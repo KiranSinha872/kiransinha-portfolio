@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Chef Hat -->
+  <path d="M8.2 12.2C6.4 11.4 5.5 9.2 6.4 7.3C7.2 5.6 9.2 4.8 11 5.4C12 3.8 14 2.8 16 2.8C18 2.8 20 3.8 21 5.4C22.8 4.8 24.8 5.6 25.6 7.3C26.5 9.2 25.6 11.4 23.8 12.2L22.6 15.8H9.4L8.2 12.2Z" fill="#F5F0DC" stroke="#4B3621" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M12.5 7.2V12.2M16 6.2V12.2M19.5 7.2V12.2" stroke="#D7CEAF" stroke-width="1.1" stroke-linecap="round"/>
+  <!-- Face -->
+  <ellipse cx="16" cy="21.5" rx="8.2" ry="6.8" fill="#FFFFFF" stroke="#4B3621" stroke-width="1.3"/>
+  <!-- < and > Side Marks -->
+  <path d="M6.4 19.6L4.2 21.1L6.4 22.6" stroke="#4B3621" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M25.6 19.6L27.8 21.1L25.6 22.6" stroke="#4B3621" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Eyes & Eyebrow -->
+  <path d="M11.3 18.2C12 17.4 13.1 17.4 13.8 18" stroke="#4B3621" stroke-width="1.1" stroke-linecap="round"/>
+  <circle cx="12.6" cy="20.4" r="1.2" fill="#4B3621"/>
+  <circle cx="12.6" cy="20.4" r="0.4" fill="#FFFFFF"/>
+  <circle cx="19.4" cy="20.4" r="1.2" fill="#4B3621"/>
+  <circle cx="19.4" cy="20.4" r="0.4" fill="#FFFFFF"/>
+  <!-- Nose -->
+  <path d="M15.2 22.4C15.7 22.9 16.3 22.9 16.8 22.4" stroke="#C9B99B" stroke-width="1" stroke-linecap="round"/>
+  <!-- Mustache -->
+  <path d="M16 24.4C14.8 23.4 12.2 23.6 10.6 25C10.2 25.4 10.4 26.2 11.2 26.5C12.9 27 14.9 26.2 16 25.1C17.1 26.2 19.1 27 20.8 26.5C21.6 26.2 21.8 25.4 21.4 25C19.8 23.6 17.2 23.4 16 24.4Z" fill="#4B3621"/>
+</svg>

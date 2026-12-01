@@ -3,24 +3,29 @@ import type { Profile } from '@/types';
 export interface AccountConfig {
   handle: string;
   url: string;
+  icon: string;
 }
 
 export const PROFILE_ACCOUNTS = {
   leetcode: {
     handle: 'KiranSinha',
     url: 'https://leetcode.com/u/KiranSinha/',
+    icon: '/images/platforms/leetcode.svg',
   },
   codeforces: {
     handle: 'sinhakiran8723',
     url: 'https://codeforces.com/profile/sinhakiran8723',
+    icon: '/images/platforms/codeforces.svg',
   },
   codechef: {
     handle: 'bamun_sowgo',
     url: 'https://www.codechef.com/users/bamun_sowgo',
+    icon: '/images/platforms/codechef.svg',
   },
   github: {
     handle: 'KiranSinha872',
     url: 'https://github.com/KiranSinha872',
+    icon: '/images/platforms/github.svg',
   },
 } as const;
 
@@ -63,18 +68,22 @@ export function resolveProfileAccounts(profile?: Profile | null) {
     leetcode: {
       handle: extractHandleFromUrl(leetcodeUrl, PROFILE_ACCOUNTS.leetcode.handle),
       url: leetcodeUrl,
+      icon: PROFILE_ACCOUNTS.leetcode.icon,
     },
     codeforces: {
       handle: extractHandleFromUrl(codeforcesUrl, PROFILE_ACCOUNTS.codeforces.handle),
       url: codeforcesUrl,
+      icon: PROFILE_ACCOUNTS.codeforces.icon,
     },
     codechef: {
       handle: extractHandleFromUrl(codechefUrl, PROFILE_ACCOUNTS.codechef.handle),
       url: codechefUrl,
+      icon: PROFILE_ACCOUNTS.codechef.icon,
     },
     github: {
       handle: extractHandleFromUrl(githubUrl, PROFILE_ACCOUNTS.github.handle),
       url: githubUrl,
+      icon: PROFILE_ACCOUNTS.github.icon,
     },
   };
 }
