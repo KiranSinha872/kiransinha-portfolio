@@ -221,6 +221,11 @@ Portfolio_kiran/
 - [x] **Scroll-Driven Expanding Card (`/about`):** GSAP + ScrollTrigger (`scrub: 0.6`, `300vh` pin) synced with Lenis smooth scroll, theme-aware cross-fading alpine backgrounds (`bg-light.webp` / `bg-dark.webp`), `clip-path: inset(...)` card reveal, `2.4x -> 1.0x` image zoom-out, split `"ABOUT ME"` `<h1>` title, dynamic bio from `getProfile()`, and `prefers-reduced-motion` static fallback.
 - [ ] Replace About card placeholder image before production deploy.
 
+### J3. Live Coding Profiles & Open Source Sections
+- [x] **Live Coding Profiles (`#profiles`):** LeetCode, Codeforces, CodeChef, and GitHub cards backed by `/api/profile-stats` (`Promise.allSettled`, 8s timeout, 30-min server SWR, 10-min client polling while visible + focus refresh, `AnimatedNumber` count-up with `prefers-reduced-motion` support).
+- [x] **Open Source (`#open-source`):** External PRs raised & merged counts + latest 6 external PRs with status pills (`merged`, `open`, `closed`) and `"View all on GitHub"` link.
+- [ ] Apply `supabase/migrations/005_profile_stats_cache.sql` and configure `GITHUB_TOKEN` (and optional `SUPABASE_SERVICE_ROLE_KEY`) in `.env.local` and Vercel.
+
 ### K. Admin Portal & Data Management
 - [ ] **Authentication:** Supabase Auth session guard with middleware protection.
 - [ ] **CRUD Operations:** Preserved management for Profile, Skills, Projects, Certifications, Education, and Contact Messages.
