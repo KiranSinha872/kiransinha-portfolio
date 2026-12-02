@@ -6,7 +6,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { FileText, ArrowRight } from 'lucide-react';
 import { LinkedInIcon } from '@/components/ui/PlatformIcons';
 import PublicResumeModal from '@/components/ui/PublicResumeModal';
-import DeveloperCardModal from '@/components/ui/DeveloperCardModal';
 import PullCord from '@/components/hero/PullCord';
 import IntroLoader from '@/components/hero/IntroLoader';
 import FlipCalendar from '@/components/hero/FlipCalendar';
@@ -19,7 +18,6 @@ interface HeroProps {
 
 export default function PublicHero({ profile }: HeroProps) {
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
-  const [devCardModalOpen, setDevCardModalOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   // Short bio preview
@@ -145,7 +143,7 @@ export default function PublicHero({ profile }: HeroProps) {
 
           {/* Right Column: Interactive Cut-Out Portrait with Per-Part Highlighting (Green circle removed) */}
           <div className="relative w-full lg:w-1/2 flex items-end justify-center lg:justify-end pb-0">
-            <InteractivePortrait onOpenDevCard={() => setDevCardModalOpen(true)} />
+            <InteractivePortrait />
           </div>
 
         </div>
@@ -178,22 +176,12 @@ export default function PublicHero({ profile }: HeroProps) {
         </div>
       </div>
 
-      {/* Placeholder Anchor for Developer Card (Phase 4 target) */}
-      <div id="developer-card-placeholder" className="sr-only" aria-hidden="true" />
-
       {/* Resume Viewer Modal */}
       <PublicResumeModal
         isOpen={resumeModalOpen}
         resumeUrl={resumeUrl || ''}
         title="Kiran Sinha — Resume"
         onClose={() => setResumeModalOpen(false)}
-      />
-
-      {/* Holographic 3D Developer Ability Card Modal */}
-      <DeveloperCardModal
-        isOpen={devCardModalOpen}
-        onClose={() => setDevCardModalOpen(false)}
-        profile={profile}
       />
     </section>
   );

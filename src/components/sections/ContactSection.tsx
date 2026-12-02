@@ -231,12 +231,6 @@ export default function ContactSection({ profile }: ContactSectionProps) {
       <Container>
         {/* Section Header */}
         <div className="pb-10 border-b border-[var(--line)]">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0B7658] font-bold">
-              [ 05 / GET IN TOUCH ]
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0B7658] animate-pulse" />
-          </div>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[var(--foreground)]">
             Let&apos;s Build Together
           </h2>

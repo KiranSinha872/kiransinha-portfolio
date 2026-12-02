@@ -877,13 +877,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[var(--line)]">
             <div>
-              <div className="inline-flex items-center gap-2">
-                <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[var(--muted)]">
-                  02 / SELECTED WORK
-                </span>
-                <span className="h-[2px] w-6 bg-[#0B7658] rounded-full" aria-hidden="true" />
-              </div>
-              <h2 className="mt-3 text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-[var(--foreground)] font-heading">
+              <h2 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-[var(--foreground)] font-heading">
                 Engineering Doors
               </h2>
             </div>
@@ -1033,17 +1027,10 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
           </div>
 
           {/* Bottom Bar */}
-          <div className="pt-8 border-t border-[var(--line)] flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="pt-8 border-t border-[var(--line)] flex items-center justify-between gap-4">
             <span className="text-xs text-[var(--muted)] font-mono">
               Displaying {displayProjects.length} of {projects.length} curated engineering projects
             </span>
-            <Link
-              href="/projects"
-              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0B7658] hover:text-[#096148] transition-colors"
-            >
-              <span>Explore all projects archive</span>
-              <span aria-hidden="true">→</span>
-            </Link>
           </div>
         </div>
       </div>

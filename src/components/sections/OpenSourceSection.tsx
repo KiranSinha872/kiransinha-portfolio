@@ -45,11 +45,6 @@ export default function OpenSourceSection({ profile, stats }: OpenSourceSectionP
       <Container>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-[var(--line)]">
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0B7658] font-bold">
-                [ 04 / OPEN SOURCE ]
-              </span>
-            </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[var(--foreground)]">
               Open Source Contributions
             </h2>

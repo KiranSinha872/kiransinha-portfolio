@@ -38,7 +38,6 @@ interface SkillsSectionProps {
 
 export default function SkillsSection({ skills: initialSkills }: SkillsSectionProps) {
   const [skills, setSkills] = useState<Skill[]>(initialSkills || []);
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
 
@@ -62,7 +61,7 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
   }, []);
 
   // Group skills by category preserving sort order
-  const { categories, groupedSkills, totalSkillsCount } = useMemo(() => {
+  const { categories, groupedSkills } = useMemo(() => {
     const order: string[] = [];
     const grouped = new Map<string, Skill[]>();
 
@@ -89,23 +88,14 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
     return {
       categories: order,
       groupedSkills: grouped,
-      totalSkillsCount: skills.filter((s) => s.category?.trim()).length,
     };
   }, [skills]);
 
-  useEffect(() => {
-    if (selectedCategory !== 'ALL' && !categories.includes(selectedCategory)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSelectedCategory('ALL');
-    }
-  }, [categories, selectedCategory]);
-
-  // Visible category cards after tab + search filtering
+  // Visible category cards after search filtering
   const visibleEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const cats = selectedCategory === 'ALL' ? categories : categories.filter((c) => c === selectedCategory);
 
-    return cats
+    return categories
       .map((category) => {
         const allInCat = groupedSkills.get(category) || [];
         const filtered = q
@@ -114,7 +104,7 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
         return { category, skills: filtered, totalCount: allInCat.length };
       })
       .filter((entry) => entry.skills.length > 0);
-  }, [categories, groupedSkills, selectedCategory, searchQuery]);
+  }, [categories, groupedSkills, searchQuery]);
 
   // Hide cards synchronously before first paint when JS runs (visible in no-JS / SSR)
   useIsomorphicLayoutEffect(() => {
@@ -264,93 +254,17 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
 
       <Container>
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[var(--line)]">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0B7658] font-bold">
-                [ 02 / EXPERTISE ]
-              </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0B7658] animate-pulse" />
-            </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[var(--foreground)]">
-              Skills &amp; Toolkit
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-[var(--muted)] max-w-xl">
-              Technical capabilities, languages, libraries, and engineering disciplines honed through production projects and coursework.
-            </p>
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] text-xs font-mono text-[var(--muted)] self-start md:self-end">
-            <span className="w-2 h-2 rounded-full bg-[#0B7658]" />
-            <span>{totalSkillsCount} Verified Skills</span>
-          </div>
-        </div>
-
-        {/* Category Filter Tabs */}
-        <div className="mt-8">
-          <div
-            role="tablist"
-            aria-label="Skill categories"
-            className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none focus:outline-none"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedCategory === 'ALL'}
-              onClick={() => setSelectedCategory('ALL')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-colors duration-200 shrink-0 cursor-pointer ${
-                selectedCategory === 'ALL'
-                  ? 'bg-[var(--foreground)] text-[var(--background)] shadow-sm'
-                  : 'bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--line)] hover:border-[var(--line-h)]'
-              }`}
-            >
-              <span>All categories</span>
-              <span
-                className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
-                  selectedCategory === 'ALL'
-                    ? 'bg-[var(--background)]/20 text-[var(--background)]'
-                    : 'bg-[var(--background)] text-[var(--muted)]'
-                }`}
-              >
-                {totalSkillsCount}
-              </span>
-            </button>
-
-            {categories.map((cat) => {
-              const catCount = (groupedSkills.get(cat) || []).length;
-              const isSelected = selectedCategory === cat;
-
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-colors duration-200 shrink-0 cursor-pointer ${
-                    isSelected
-                      ? 'bg-[var(--foreground)] text-[var(--background)] shadow-sm'
-                      : 'bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--line)] hover:border-[var(--line-h)]'
-                  }`}
-                >
-                  <span>{cat}</span>
-                  <span
-                    className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
-                      isSelected
-                        ? 'bg-[var(--background)]/20 text-[var(--background)]'
-                        : 'bg-[var(--background)] text-[var(--muted)]'
-                    }`}
-                  >
-                    {catCount}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="pb-10 border-b border-[var(--line)]">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[var(--foreground)]">
+            Skills &amp; Toolkit
+          </h2>
+          <p className="mt-2 text-sm sm:text-base text-[var(--muted)] max-w-xl">
+            Technical capabilities, languages, libraries, and engineering disciplines honed through production projects and coursework.
+          </p>
         </div>
 
         {/* Search Field */}
-        <div className="mt-4 relative">
+        <div className="mt-8 relative">
           <Search
             className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"

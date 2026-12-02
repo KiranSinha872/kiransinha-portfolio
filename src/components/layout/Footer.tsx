@@ -140,13 +140,6 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
           </button>
         </div>
 
-        {/* Giant Viewport-Scaled Name Wordmark (Matching Reference Spec) */}
-        <div className="w-full overflow-hidden select-none py-2 text-center" aria-hidden="true">
-          <span className="block text-[13.5vw] font-black leading-none tracking-tighter uppercase text-[var(--foreground)]/90 hover:text-[#0B7658] transition-colors duration-500">
-            {name}
-          </span>
-        </div>
-
         {/* Bottom Credits & Legal Row */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-[var(--line)] text-xs text-[var(--muted)] font-mono">
           <div className="flex items-center gap-3">

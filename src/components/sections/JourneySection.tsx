@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useReducedMotion } from 'framer-motion';
 import type { Education, Profile } from '@/types';
 import Container from '@/components/ui/Container';
-import { MapPin, Award, History } from 'lucide-react';
+import { MapPin, Award } from 'lucide-react';
 import {
   activeYear,
   dateRange,
@@ -131,8 +131,6 @@ export default function JourneySection({ education = [] }: JourneySectionProps) 
   const active = entries[safeIdx];
   const year = active ? activeYear(active) : null;
   const range = active ? dateRange(active) : '';
-  const counter = `${String(safeIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-  const progress = total > 1 ? safeIdx / (total - 1) : 1;
 
   return (
     <section
@@ -185,37 +183,6 @@ export default function JourneySection({ education = [] }: JourneySectionProps) 
                 {range}
               </p>
             )}
-
-            <div className="mt-2.5 lg:mt-6 flex items-center gap-3 w-full max-w-[16rem]">
-              <History
-                className="w-4 h-4 text-[var(--muted)] shrink-0"
-                aria-hidden="true"
-                style={{
-                  transform: reduced ? 'none' : `rotate(${-progress * 360}deg)`,
-                  transition: reduced ? 'none' : 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1)',
-                }}
-              />
-              <span className="font-mono text-xs lg:text-sm font-semibold tabular-nums text-[var(--foreground)] shrink-0">
-                {counter}
-              </span>
-              <div
-                className="relative flex-1 h-[2px] rounded-full bg-[var(--line)] overflow-hidden"
-                role="progressbar"
-                aria-valuenow={safeIdx + 1}
-                aria-valuemin={1}
-                aria-valuemax={total}
-                aria-label="Timeline progress"
-              >
-                <span
-                  className="absolute inset-0 rounded-full bg-[#0B7658]"
-                  style={{
-                    transformOrigin: '0 50%',
-                    transform: `scaleX(${progress})`,
-                    transition: reduced ? 'none' : 'transform 450ms cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
-                />
-              </div>
-            </div>
           </div>
 
           {/* Right column: vertical rail, filled tail, sticky glowing dot, and dynamic entries */}

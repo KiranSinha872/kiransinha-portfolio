@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useReducedMotion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import { computeStampAlpha, TRAIL_TOTAL_MS } from '@/lib/utils/trailAlpha';
 
 interface Stamp {
@@ -13,11 +12,7 @@ interface Stamp {
   bornAt: number;
 }
 
-interface InteractivePortraitProps {
-  onOpenDevCard?: () => void;
-}
-
-export default function InteractivePortrait({ onOpenDevCard }: InteractivePortraitProps) {
+export default function InteractivePortrait() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -262,22 +257,6 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
         onBlur={() => setIsFocused(false)}
         className="relative w-[254px] sm:w-[290px] lg:w-[328px] aspect-[515/1024] cursor-pointer select-none rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--background)] transition-shadow touch-pan-y"
       >
-        {/* Floating "My developer card" Badge on the portrait (Chest area, face clear) */}
-        {onOpenDevCard && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenDevCard();
-            }}
-            className="absolute top-[52%] sm:top-[48%] -left-3 sm:-left-6 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[var(--line)] bg-[var(--background)]/95 backdrop-blur-md shadow-xl text-xs font-semibold text-[var(--foreground)] hover:border-[#0B7658] hover:scale-105 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658]"
-            title="Explore Developer Ability Card"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#0B7658]" />
-            <span>My developer card</span>
-          </button>
-        )}
-
         {/* Base Layer: Greyscale cut-out photo */}
         <div className="absolute inset-0 pointer-events-none filter grayscale contrast-[1.03]">
           <Image
