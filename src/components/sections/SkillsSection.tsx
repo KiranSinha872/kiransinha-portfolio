@@ -1,205 +1,55 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import gsap from 'gsap';
 import type { Skill } from '@/types';
 import Container from '@/components/ui/Container';
 import { subscribeToSkills } from '@/lib/services/firestore';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import { SKILLS_MOTION, resolveSkillLogo } from '@/config/skills';
-import { getCategoryIconType, type CategoryIconType } from '@/lib/utils/skillIcons';
-import {
-  Code2,
-  Server,
-  Database,
-  Layout,
-  BarChart3,
-  Wrench,
-  Layers,
-  Sparkles,
-  Shapes,
-} from 'lucide-react';
+import { resolveSkillLogo } from '@/config/skills';
+import { Search, X, ChevronDown, Shapes } from 'lucide-react';
 
-// Tunable entry-animation constants
-const MOTION_CONFIG = SKILLS_MOTION;
+// Tunable GSAP drop-and-bounce constants
+const DROP_BOUNCE_CONFIG = {
+  fallDuration: 0.4,
+  reboundPx: 9,
+  reboundDuration: 0.15,
+  settleDuration: 0.2,
+  rowDelay: 0,
+  aboveSectionMarginPx: 28,
+  reducedFadeDuration: 0.25,
+  observerThreshold: 0.05,
+  observerRootMargin: '0px 0px -60px 0px',
+} as const;
 
 const emptySubscribe = () => () => {};
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface SkillsSectionProps {
   skills: Skill[];
 }
 
-function CategoryIcon({
-  type,
-  className = 'w-4 h-4',
-}: {
-  type: CategoryIconType;
-  className?: string;
-}) {
-  const iconProps = { className, 'aria-hidden': true as const };
-  switch (type) {
-    case 'Code2':
-      return <Code2 {...iconProps} />;
-    case 'Server':
-      return <Server {...iconProps} />;
-    case 'Database':
-      return <Database {...iconProps} />;
-    case 'Layout':
-      return <Layout {...iconProps} />;
-    case 'BarChart3':
-      return <BarChart3 {...iconProps} />;
-    case 'Wrench':
-      return <Wrench {...iconProps} />;
-    case 'Layers':
-    default:
-      return <Layers {...iconProps} />;
-  }
-}
-
-interface CategoryGridProps {
-  category: string;
-  categorySkills: Skill[];
-  showHeading: boolean;
-  isFiltered: boolean;
-  isDark: boolean;
-  isMobile: boolean;
-  prefersReducedMotion: boolean;
-}
-
-function CategoryGrid({
-  category,
-  categorySkills,
-  showHeading,
-  isFiltered,
-  isDark,
-  isMobile,
-  prefersReducedMotion,
-}: CategoryGridProps) {
-  const gridRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(isFiltered);
-
-  useEffect(() => {
-    if (isFiltered || inView) return;
-    const el = gridRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '0px 0px -40px 0px', threshold: 0.1 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [isFiltered, inView]);
-
-  const iconType = getCategoryIconType(category);
-  const baseDistance = isMobile ? MOTION_CONFIG.distanceMobilePx : MOTION_CONFIG.distanceDesktopPx;
-  const distance = isFiltered ? Math.round(baseDistance * 0.65) : baseDistance;
-  const duration = isFiltered ? MOTION_CONFIG.filterDurationSec : MOTION_CONFIG.durationSec;
-  const stagger = isFiltered ? MOTION_CONFIG.filterStaggerSec : MOTION_CONFIG.staggerSec;
-
-  return (
-    <div className="space-y-4">
-      {showHeading && (
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]/60">
-          <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-md bg-[#0B7658]/10 text-[#0B7658] flex items-center justify-center">
-              <CategoryIcon type={iconType} className="w-3.5 h-3.5" />
-            </div>
-            <h3 className="text-sm font-bold tracking-tight text-[var(--foreground)] uppercase font-mono">
-              {category}
-            </h3>
-          </div>
-          <span className="text-xs font-mono text-[var(--muted)]">
-            {categorySkills.length} {categorySkills.length === 1 ? 'item' : 'items'}
-          </span>
-        </div>
-      )}
-
-      {/* Compact square grid: 2 cols mobile, 3 tablet, max 4 desktop, left-aligned */}
-      <div
-        ref={gridRef}
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 w-full max-w-[290px] sm:max-w-[440px] lg:max-w-[592px]"
-      >
-        {categorySkills.map((skill, index) => {
-          const logo = resolveSkillLogo(skill.name, skill.iconUrl);
-          // Alternate left (-x) and right (+x) per card, restarting from left in each category
-          const fromX = index % 2 === 0 ? -distance : distance;
-          const initialState = prefersReducedMotion
-            ? { opacity: 0 }
-            : { opacity: 0, x: fromX };
-          const animateState = prefersReducedMotion
-            ? { opacity: inView ? 1 : 0 }
-            : { opacity: inView ? 1 : 0, x: inView ? 0 : fromX };
-
-          return (
-            <motion.div
-              key={skill.id || skill.name}
-              initial={initialState}
-              animate={animateState}
-              transition={{
-                duration,
-                delay: inView ? index * stagger : 0,
-                ease: MOTION_CONFIG.ease,
-              }}
-              className="group aspect-square w-full max-w-[136px] rounded-2xl border border-[var(--line)] bg-[var(--surface)] hover:-translate-y-0.5 hover:border-[#0B7658]/50 hover:shadow-xs transition-[transform,border-color,box-shadow] duration-200 p-3 flex flex-col items-center justify-center gap-2.5 select-none"
-            >
-              <div
-                className="w-9 h-9 flex items-center justify-center shrink-0"
-                aria-hidden="true"
-              >
-                {logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={logo.src}
-                    alt=""
-                    width={32}
-                    height={32}
-                    style={{
-                      filter: isDark && logo.invertOnDark ? 'invert(1)' : undefined,
-                    }}
-                    className="w-8 h-8 object-contain"
-                  />
-                ) : (
-                  <Shapes
-                    className="w-7 h-7 text-[var(--muted)]"
-                    strokeWidth={1.6}
-                  />
-                )}
-              </div>
-
-              <span className="text-[12px] sm:text-[13px] font-semibold text-[var(--foreground)] text-center leading-tight line-clamp-2 w-full">
-                {skill.name.trim()}
-              </span>
-            </motion.div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 export default function SkillsSection({ skills: initialSkills }: SkillsSectionProps) {
   const [skills, setSkills] = useState<Skill[]>(initialSkills || []);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [isMobile, setIsMobile] = useState(false);
-  const prefersReducedMotion = Boolean(useReducedMotion());
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+
   const { mode } = useTheme();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const isDark = mounted && mode === 'dark';
 
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)');
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
+  const sectionRef = useRef<HTMLElement>(null);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const hasAnimatedRef = useRef(false);
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
   // Real-time synchronization with Supabase
   useEffect(() => {
@@ -211,6 +61,7 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
     return () => unsub();
   }, []);
 
+  // Group skills by category preserving sort order
   const { categories, groupedSkills, totalSkillsCount } = useMemo(() => {
     const order: string[] = [];
     const grouped = new Map<string, Skill[]>();
@@ -227,8 +78,7 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
     }
 
     for (const cat of order) {
-      const list = grouped.get(cat)!;
-      list.sort((a, b) => {
+      grouped.get(cat)!.sort((a, b) => {
         if (typeof a.order === 'number' && typeof b.order === 'number') {
           return a.order - b.order;
         }
@@ -250,15 +100,162 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
     }
   }, [categories, selectedCategory]);
 
-  const visibleCategories = useMemo(() => {
-    if (selectedCategory === 'ALL') return categories;
-    return categories.filter((c) => c === selectedCategory);
-  }, [categories, selectedCategory]);
+  // Visible category cards after tab + search filtering
+  const visibleEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const cats = selectedCategory === 'ALL' ? categories : categories.filter((c) => c === selectedCategory);
+
+    return cats
+      .map((category) => {
+        const allInCat = groupedSkills.get(category) || [];
+        const filtered = q
+          ? allInCat.filter((s) => s.name.toLowerCase().includes(q))
+          : allInCat;
+        return { category, skills: filtered, totalCount: allInCat.length };
+      })
+      .filter((entry) => entry.skills.length > 0);
+  }, [categories, groupedSkills, selectedCategory, searchQuery]);
+
+  // Hide cards synchronously before first paint when JS runs (visible in no-JS / SSR)
+  useIsomorphicLayoutEffect(() => {
+    if (hasAnimatedRef.current) return;
+    const cards = Object.values(cardRefs.current).filter(Boolean) as HTMLDivElement[];
+    if (cards.length > 0) {
+      gsap.set(cards, { opacity: 0 });
+    }
+  }, []);
+
+  // Trigger row-by-row drop-and-bounce once when #skills enters viewport
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || hasAnimatedRef.current) return;
+
+    const runAnimation = () => {
+      if (hasAnimatedRef.current) return;
+      hasAnimatedRef.current = true;
+
+      const cards = categories
+        .map((cat) => cardRefs.current[cat])
+        .filter((el): el is HTMLDivElement => Boolean(el));
+
+      if (cards.length === 0) return;
+
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReduced) {
+        timelineRef.current = gsap.timeline().to(cards, {
+          opacity: 1,
+          duration: DROP_BOUNCE_CONFIG.reducedFadeDuration,
+          ease: 'power1.out',
+          clearProps: 'opacity',
+        });
+        return;
+      }
+
+      // Group cards into visual rows from their actual rendered Y positions
+      const sectionTop = section.getBoundingClientRect().top;
+      const rows: HTMLDivElement[][] = [];
+      for (const card of cards) {
+        const top = card.getBoundingClientRect().top;
+        const lastRow = rows[rows.length - 1];
+        if (!lastRow || Math.abs(lastRow[0].getBoundingClientRect().top - top) > 12) {
+          rows.push([card]);
+        } else {
+          lastRow.push(card);
+        }
+      }
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          gsap.set(cards, { clearProps: 'transform,opacity' });
+        },
+      });
+      timelineRef.current = tl;
+
+      rows.forEach((rowCards, rowIndex) => {
+        // Position each card just above the section's clipped top edge
+        for (const card of rowCards) {
+          const rect = card.getBoundingClientRect();
+          const dropDistance = -(rect.top - sectionTop + rect.height + DROP_BOUNCE_CONFIG.aboveSectionMarginPx);
+          gsap.set(card, { y: dropDistance, opacity: 1 });
+        }
+
+        const rowLabel = `row-${rowIndex}`;
+        tl.addLabel(rowLabel, rowIndex === 0 ? 0 : `>+=${DROP_BOUNCE_CONFIG.rowDelay}`);
+
+        // 1. Fall under gravity
+        tl.to(
+          rowCards,
+          {
+            y: 0,
+            duration: DROP_BOUNCE_CONFIG.fallDuration,
+            ease: 'power2.in',
+            onStart: () => {
+              const t = performance.now().toFixed(1);
+              rowCards.forEach((c) => {
+                c.dataset.dropStart = t;
+              });
+            },
+          },
+          rowLabel
+        );
+
+        // 2. Single small rebound up
+        tl.to(rowCards, {
+          y: -DROP_BOUNCE_CONFIG.reboundPx,
+          duration: DROP_BOUNCE_CONFIG.reboundDuration,
+          ease: 'power2.out',
+        });
+
+        // 3. Settle cleanly
+        tl.to(rowCards, {
+          y: 0,
+          duration: DROP_BOUNCE_CONFIG.settleDuration,
+          ease: 'power2.inOut',
+          onComplete: () => {
+            const t = performance.now().toFixed(1);
+            rowCards.forEach((c) => {
+              c.dataset.dropEnd = t;
+            });
+          },
+        });
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          runAnimation();
+        }
+      },
+      {
+        threshold: DROP_BOUNCE_CONFIG.observerThreshold,
+        rootMargin: DROP_BOUNCE_CONFIG.observerRootMargin,
+      }
+    );
+
+    observer.observe(section);
+
+    return () => {
+      observer.disconnect();
+      timelineRef.current?.kill();
+      timelineRef.current = null;
+    };
+  }, [categories]);
+
+  const toggleCollapse = (category: string) => {
+    setCollapsedCategories((prev) => ({
+      ...prev,
+      [category]: !prev[category],
+    }));
+  };
 
   return (
     <section
+      ref={sectionRef}
       id="skills"
-      className="scroll-mt-28 py-20 sm:py-28 bg-[var(--background)] text-[var(--foreground)] border-b border-[var(--line)] transition-colors duration-250 relative overflow-x-clip"
+      style={{ overflow: 'clip' }}
+      className="scroll-mt-28 py-20 sm:py-28 bg-[var(--background)] text-[var(--foreground)] border-b border-[var(--line)] transition-colors duration-250 relative"
     >
       <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-[#0B7658]/5 dark:bg-[#0B7658]/10 rounded-full blur-[140px] pointer-events-none"
@@ -289,8 +286,8 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
           </div>
         </div>
 
-        {/* Dynamic Category Tabs */}
-        <div className="mt-10">
+        {/* Category Filter Tabs */}
+        <div className="mt-8">
           <div
             role="tablist"
             aria-label="Skill categories"
@@ -301,16 +298,15 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
               role="tab"
               aria-selected={selectedCategory === 'ALL'}
               onClick={() => setSelectedCategory('ALL')}
-              className={`group relative flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-all duration-200 shrink-0 cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-colors duration-200 shrink-0 cursor-pointer ${
                 selectedCategory === 'ALL'
                   ? 'bg-[var(--foreground)] text-[var(--background)] shadow-sm'
                   : 'bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--line)] hover:border-[var(--line-h)]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>All Disciplines</span>
+              <span>All categories</span>
               <span
-                className={`ml-1 text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
+                className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
                   selectedCategory === 'ALL'
                     ? 'bg-[var(--background)]/20 text-[var(--background)]'
                     : 'bg-[var(--background)] text-[var(--muted)]'
@@ -323,7 +319,6 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
             {categories.map((cat) => {
               const catCount = (groupedSkills.get(cat) || []).length;
               const isSelected = selectedCategory === cat;
-              const iconType = getCategoryIconType(cat);
 
               return (
                 <button
@@ -332,16 +327,15 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`group relative flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-all duration-200 shrink-0 cursor-pointer ${
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-wide transition-colors duration-200 shrink-0 cursor-pointer ${
                     isSelected
                       ? 'bg-[var(--foreground)] text-[var(--background)] shadow-sm'
                       : 'bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)] border border-[var(--line)] hover:border-[var(--line-h)]'
                   }`}
                 >
-                  <CategoryIcon type={iconType} className="w-3.5 h-3.5" />
                   <span>{cat}</span>
                   <span
-                    className={`ml-1 text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
+                    className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
                       isSelected
                         ? 'bg-[var(--background)]/20 text-[var(--background)]'
                         : 'bg-[var(--background)] text-[var(--muted)]'
@@ -355,43 +349,126 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
           </div>
         </div>
 
-        {/* Category Grids */}
-        <div className="mt-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={selectedCategory}
-              initial={prefersReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              className="space-y-10"
+        {/* Search Field */}
+        <div className="mt-4 relative">
+          <Search
+            className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search skills..."
+            aria-label="Search skills"
+            className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[#0B7658] transition-colors"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear skill search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
             >
-              {visibleCategories.map((category) => {
-                const categorySkills = groupedSkills.get(category) || [];
-                if (categorySkills.length === 0) return null;
-
-                return (
-                  <CategoryGrid
-                    key={category}
-                    category={category}
-                    categorySkills={categorySkills}
-                    showHeading={selectedCategory === 'ALL'}
-                    isFiltered={selectedCategory !== 'ALL'}
-                    isDark={isDark}
-                    isMobile={isMobile}
-                    prefersReducedMotion={prefersReducedMotion}
-                  />
-                );
-              })}
-
-              {visibleCategories.length === 0 && (
-                <div className="py-12 text-center text-sm text-[var(--muted)]">
-                  No skills found in this category.
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
+
+        {/* 2-Column Category Cards Grid */}
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+          {visibleEntries.map(({ category, skills: catSkills }) => {
+            const isCollapsed = Boolean(collapsedCategories[category]);
+
+            return (
+              <div
+                key={category}
+                ref={(el) => {
+                  cardRefs.current[category] = el;
+                }}
+                data-skill-category-card={category}
+                className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 will-change-transform"
+              >
+                {/* Category Card Header */}
+                <button
+                  type="button"
+                  onClick={() => toggleCollapse(category)}
+                  aria-expanded={!isCollapsed}
+                  className="w-full flex items-center justify-between gap-3 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658] rounded-lg"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-2 h-2 rounded-full bg-[#0B7658] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <h3 className="text-sm font-bold tracking-tight text-[var(--foreground)] truncate">
+                      {category}
+                    </h3>
+                    <span className="text-xs font-mono text-[var(--muted)] shrink-0">
+                      {catSkills.length}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[var(--muted)] group-hover:text-[var(--foreground)] transition-transform duration-200 shrink-0 ${
+                      isCollapsed ? '-rotate-90' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {/* 4-per-row Square Skill Tiles */}
+                {!isCollapsed && (
+                  <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {catSkills.map((skill) => {
+                      const logo = resolveSkillLogo(skill.name, skill.iconUrl);
+
+                      return (
+                        <div
+                          key={skill.id || skill.name}
+                          className="aspect-square rounded-xl border border-[var(--line)] bg-[var(--background)] hover:-translate-y-0.5 hover:border-[#0B7658]/50 hover:shadow-xs transition-[transform,border-color,box-shadow] duration-200 p-2.5 flex flex-col items-center justify-center gap-2 select-none"
+                        >
+                          <div
+                            className="w-8 h-8 flex items-center justify-center shrink-0"
+                            aria-hidden="true"
+                          >
+                            {logo ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={logo.src}
+                                alt=""
+                                width={28}
+                                height={28}
+                                style={{
+                                  filter: isDark && logo.invertOnDark ? 'invert(1)' : undefined,
+                                }}
+                                className="w-7 h-7 object-contain"
+                              />
+                            ) : (
+                              <Shapes
+                                className="w-6 h-6 text-[var(--muted)]"
+                                strokeWidth={1.6}
+                              />
+                            )}
+                          </div>
+
+                          <span className="text-[12px] font-semibold text-[var(--foreground)] text-center leading-tight line-clamp-2 w-full">
+                            {skill.name.trim()}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {visibleEntries.length === 0 && (
+          <div className="mt-6 rounded-2xl border border-dashed border-[var(--line)] bg-[var(--surface)] py-10 text-center text-sm text-[var(--muted)]">
+            No skills match &ldquo;{searchQuery.trim()}&rdquo;.
+          </div>
+        )}
       </Container>
     </section>
   );

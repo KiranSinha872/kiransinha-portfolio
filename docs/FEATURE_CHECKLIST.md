@@ -226,8 +226,9 @@ Portfolio_kiran/
 - [x] **Open Source (`#open-source`):** External PRs raised & merged counts + latest 6 external PRs with status pills (`merged`, `open`, `closed`) and `"View all on GitHub"` link.
 - [ ] Apply `supabase/migrations/005_profile_stats_cache.sql` and configure `GITHUB_TOKEN` (and optional `SUPABASE_SERVICE_ROLE_KEY`) in `.env.local` and Vercel.
 
-### J4. Compact Square Skills & Toolkit + Percentage Removal
-- [x] **Compact Square Skill Cards (`#skills`):** `aspect-square` cards (`max-w-[136px]`), `4` cols desktop / `3` tablet / `2` mobile left-aligned, local official SVGs in `public/images/skills/` (dark-theme inversion for monochrome black marks), neutral outline fallback for concepts/unknown skills, alternating left/right `IntersectionObserver` slide-in (`48px` desktop / `24px` mobile, `0.55s`, `60ms` stagger, `prefers-reduced-motion` fade-only), and lighter filter-tab replay.
+### J4. Compact Category Cards, Search & Drop-and-Bounce (`#skills`) + Percentage Removal
+- [x] **2-Column Category Cards & Search (`#skills`):** 2-column desktop / 1-column mobile category cards with dot, name, item count, collapse chevron, 4-per-row square skill tiles, filter tabs (`All categories` + per-category), `"Search skills..."` input, local SVGs in `public/images/skills/` (dark-theme inversion for black marks), and neutral outline fallback for concepts/unknown skills.
+- [x] **GSAP Drop-and-Bounce:** Row-by-row sequential drop (`0.4s` ease-in), single `9px` rebound (`0.15s` ease-out), settle (`0.2s`), `IntersectionObserver` once (`threshold: 0.2`), `overflow: clip`, `prefers-reduced-motion` fade-only.
 - [x] **Percentage Removal:** Removed `proficiency` from `Skill` type, mappers, public `SkillsSection`, and Admin `SkillsManager` / `SkillFormModal`.
 - [ ] Apply `supabase/migrations/006_skills_proficiency_nullable.sql` to make `skills.proficiency` nullable with no default.
 
