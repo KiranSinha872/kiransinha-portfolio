@@ -73,6 +73,22 @@ html[data-mode="dark"] {
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* The door camera animates the captured viewport along the original doorway path. */
+:root[data-door-camera]::view-transition-group(root),
+:root[data-door-camera]::view-transition-old(root),
+:root[data-door-camera]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  transform-origin: var(--door-camera-origin);
+}
+:root[data-door-camera="enter"]::view-transition-new(root),
+:root[data-door-camera="leave"]::view-transition-old(root) { display: none; }
+.public-site:has([data-door-phase]:not([data-door-phase="idle"])) > header {
+  opacity: 0;
+  pointer-events: none;
+}
+.public-site > header { transition-property: opacity, background-color, color; }
+
 .tnum {
   font-variant-numeric: tabular-nums;
 }

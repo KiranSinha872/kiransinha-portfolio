@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
 import { homepageLimit, rankProjects } from '@/lib/utils/projectSelection';
@@ -11,6 +12,7 @@ import ProjectOverviewModal from './ProjectOverviewModal';
 import {
   DOORS_MOTION,
   mobileDwell,
+  computePushInFrame,
 } from '@/lib/config/doorsMotion';
 
 interface ProjectDoorsProps {
@@ -18,6 +20,60 @@ interface ProjectDoorsProps {
 }
 
 type DoorPhase = 'idle' | 'opening' | 'pushing' | 'open' | 'closing';
+
+type CameraPath = { frames: Keyframe[]; viewportOrigin: string; stageOrigin: string };
+
+function playCamera(stage: HTMLElement, path: CameraPath, entering: boolean, prepare: (snapshot: boolean) => void, finish: () => void) {
+  const root = document.documentElement;
+  const options: KeyframeAnimationOptions = {
+    duration: entering ? DOORS_MOTION.pushInDurationMs : DOORS_MOTION.pullOutDurationMs,
+    direction: entering ? 'normal' : 'reverse',
+    fill: 'both',
+  };
+  let stopped = false;
+  let animation: Animation | undefined;
+  let transition: ViewTransition | undefined;
+  const playOnStage = () => {
+    if (stopped) return;
+    prepare(false);
+    stage.style.transformOrigin = path.stageOrigin;
+    animation = stage.animate(path.frames, options);
+    animation.onfinish = finish;
+  };
+
+  if (typeof document.startViewTransition === 'function' && 'pseudoElement' in KeyframeEffect.prototype) {
+    root.dataset.doorCamera = entering ? 'enter' : 'leave';
+    root.style.setProperty('--door-camera-origin', path.viewportOrigin);
+    // Move the viewport snapshot so the intricate door never needs to rasterize at room scale.
+    transition = document.startViewTransition(() => {
+      if (!stopped) flushSync(() => prepare(true));
+    });
+    transition.ready.then(() => {
+      if (stopped) return;
+      animation = root.animate(path.frames, {
+        ...options, pseudoElement: entering ? '::view-transition-old(root)' : '::view-transition-new(root)',
+      });
+      animation.onfinish = () => { flushSync(finish); };
+    }).catch(playOnStage);
+    void transition.finished.then(() => {
+      if (!stopped) {
+        delete root.dataset.doorCamera;
+        root.style.removeProperty('--door-camera-origin');
+      }
+    });
+  } else {
+    playOnStage();
+  }
+
+  return () => {
+    stopped = true;
+    animation?.cancel();
+    transition?.skipTransition();
+    delete root.dataset.doorCamera;
+    root.style.removeProperty('--door-camera-origin');
+    stage.style.removeProperty('transform-origin');
+  };
+}
 
 const DOOR_THEMES = [
   { door: '#22304a', glow: '75, 140, 220' },
@@ -49,6 +105,9 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
 
   const phaseRef = useRef<DoorPhase>('idle');
   const activeIdxRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stopCamera = useRef<(() => void) | null>(null);
+  const cameraPath = useRef<CameraPath | null>(null);
   const mobileWrapRef = useRef<HTMLDivElement>(null);
   const mobileRowRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
@@ -110,9 +169,25 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     badgeRef.current.style.opacity = show ? '1' : '0';
   }, []);
 
+  const clearCamera = useCallback(() => {
+    stopCamera.current?.();
+    stopCamera.current = null;
+    cameraPath.current = null;
+  }, []);
+
+  const cameraActive = phase !== 'idle';
+  useEffect(() => {
+    if (!cameraActive) return;
+    const root = document.documentElement;
+    const original = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => { root.style.overflow = original; };
+  }, [cameraActive]);
+
   // Reset everything cleanly (used on unmount or ESC mid-animation)
   const abortSequenceToIdle = useCallback(() => {
     clearTimers();
+    clearCamera();
     setVeilVisible(false);
     setIsModalOpen(false);
     setIsModalExiting(false);
@@ -131,14 +206,15 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       const refIdx = isMobileScroll ? idx + 100 : idx;
       buttonRefs.current[refIdx]?.focus({ preventScroll: true });
     }
-  }, [clearTimers, displayProjects, isMobileScroll, setDoorAngle, setPhaseSync]);
+  }, [clearCamera, clearTimers, displayProjects, isMobileScroll, setDoorAngle, setPhaseSync]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       clearTimers();
+      clearCamera();
     };
-  }, [clearTimers]);
+  }, [clearCamera, clearTimers]);
 
   // ESC during opening/pushing aborts safely
   useEffect(() => {
@@ -192,14 +268,44 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
         }
       }, DOORS_MOTION.doorSwingDelayMs);
 
-      // Show the overview after the hinge has swung open.
+      // Aim through the visible gap between the swung leaf and its frame.
       addTimer(() => {
-        if (phaseRef.current === 'opening') {
+        if (phaseRef.current !== 'opening') return;
+        const showOverview = () => {
           setPhaseSync('open');
           setSelectedProject(project);
           setVeilVisible(true);
           setIsModalOpen(true);
+        };
+        const stage = stageRef.current;
+        const leaf = doorLeafRefs.current[refIdx];
+        const opening = leaf?.parentElement;
+        if (!stage || !leaf || !opening) {
+          showOverview();
+          return;
         }
+        const frame = opening.getBoundingClientRect();
+        const edge = Math.min(Math.max(leaf.getBoundingClientRect().right, frame.left), frame.right - 6);
+        const cx = (edge + frame.right) / 2;
+        const cy = frame.top + frame.height / 2;
+        const bounds = stage.getBoundingClientRect();
+        const scale = Math.min(DOORS_MOTION.maxScale, DOORS_MOTION.endScaleMultiplier *
+          Math.max(innerWidth / Math.max(10, frame.right - edge), innerHeight / Math.max(10, frame.height)));
+        // Sample the original exponential path once so the compositor can play both directions.
+        const tx = innerWidth / 2 - cx;
+        const ty = innerHeight / 2 - cy;
+        const keyframes = Array.from({ length: 61 }, (_, i) => {
+          const pose = computePushInFrame(i / 60, tx, ty, scale);
+          return { transform: `translate3d(${pose.translateX}px, ${pose.translateY}px, 0) scale(${pose.scale})` };
+        });
+        setPhaseSync('pushing');
+        const path = {
+          frames: keyframes,
+          viewportOrigin: `${cx}px ${cy}px`,
+          stageOrigin: `${cx - bounds.left}px ${cy - bounds.top}px`,
+        };
+        cameraPath.current = path;
+        stopCamera.current = playCamera(stage, path, true, setVeilVisible, showOverview);
       }, DOORS_MOTION.pushInDelayMs);
     },
     [addTimer, displayProjects, isMobileScroll, setDoorAngle, setPhaseSync, shouldReduceMotion, showBadge]
@@ -212,6 +318,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     const refIdx = idx !== null ? (isMobileScroll ? idx + 100 : idx) : null;
 
     if (shouldReduceMotion) {
+      clearCamera();
       setIsModalOpen(false);
       setSelectedProject(null);
       setVeilVisible(false);
@@ -226,20 +333,32 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     setIsModalExiting(true);
 
     addTimer(() => {
-      setIsModalOpen(false);
-      setIsModalExiting(false);
-      setSelectedProject(null);
-      setVeilVisible(false);
-
-      if (refIdx !== null) {
-        setDoorAngle(refIdx, 0);
-        buttonRefs.current[refIdx]?.focus({ preventScroll: true });
+      const uncover = () => {
+        setIsModalOpen(false);
+        setIsModalExiting(false);
+        setSelectedProject(null);
+        setVeilVisible(false);
+      };
+      const finishClose = () => {
+        clearCamera();
+        if (refIdx !== null) {
+          setDoorAngle(refIdx, 0);
+          buttonRefs.current[refIdx]?.focus({ preventScroll: true });
+        }
+        activeIdxRef.current = null;
+        setActiveIdx(null);
+        setPhaseSync('idle');
+      };
+      const path = cameraPath.current;
+      stopCamera.current?.();
+      if (stageRef.current && path) {
+        stopCamera.current = playCamera(stageRef.current, path, false, uncover, finishClose);
+      } else {
+        uncover();
+        finishClose();
       }
-      activeIdxRef.current = null;
-      setActiveIdx(null);
-      setPhaseSync('idle');
     }, DOORS_MOTION.modalFadeMs);
-  }, [addTimer, isMobileScroll, setDoorAngle, setPhaseSync, shouldReduceMotion]);
+  }, [addTimer, clearCamera, isMobileScroll, setDoorAngle, setPhaseSync, shouldReduceMotion]);
 
   // Mobile focused-door scroll scene + swipe
   useEffect(() => {
@@ -335,6 +454,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     const isHovered = hoveredIdx === idx;
     const isPressed = pressedIdx === idx;
     const isFocusedOpening = activeIdx === idx && phase !== 'idle';
+    const darkenRoom = isFocusedOpening && phase !== 'closing';
     const dimmed = isFocusing && !isHovered;
     const formattedNum = String(idx + 1).padStart(2, '0');
 
@@ -368,7 +488,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       >
         <div
           className="relative w-full aspect-[1/2.25] select-none motion-safe:will-change-transform"
-          style={{ transform: isFocusedOpening && phase !== 'closing' && !shouldReduceMotion ? 'scale(1.035)' : undefined, transition: 'transform 360ms var(--e-line)', containerType: 'inline-size' }}
+          style={{ containerType: 'inline-size' }}
         >
           <button
             ref={(el) => {
@@ -420,7 +540,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
                   <div
                     className="relative w-full h-full"
                     style={{
-                      opacity: phase === 'pushing' || phase === 'open' ? 0 : 0.45,
+                      opacity: darkenRoom ? 0 : 0.45,
                       transition: shouldReduceMotion ? 'none' : 'opacity 320ms ease',
                     }}
                   >
@@ -438,7 +558,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
                   <div
                     className="w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-b from-[#111216] to-[#050505] text-center"
                     style={{
-                      opacity: phase === 'pushing' || phase === 'open' ? 0 : 1,
+                      opacity: darkenRoom ? 0 : 1,
                       transition: shouldReduceMotion ? 'none' : 'opacity 320ms ease',
                     }}
                   >
@@ -454,7 +574,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
                   className="absolute inset-0 pointer-events-none"
                   style={{
                     background: `radial-gradient(circle at 65% 55%, rgba(${theme.glow}, 0.42) 0%, transparent 72%)`,
-                    opacity: phase === 'pushing' ? 0.15 : isHovered ? 0.8 : 0.25,
+                    opacity: darkenRoom ? 0.15 : isHovered ? 0.8 : 0.25,
                     transition: shouldReduceMotion ? 'none' : 'opacity 450ms ease',
                   }}
                 />
@@ -686,6 +806,9 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
 
       {/* Push-in Stage Wrapper */}
       <div
+        ref={stageRef}
+        data-door-phase={phase}
+        style={{ willChange: cameraActive && !shouldReduceMotion ? 'transform' : undefined }}
         className="relative py-10 sm:py-14 bg-gradient-to-b from-[var(--background)] via-[var(--surface)] to-[var(--background)] border-b border-[var(--line)]"
       >
         <div className="shell relative z-10">
