@@ -21,7 +21,7 @@ export default function ProfileSocialsSection({
         <div>
           <h3 className="text-xs font-semibold text-gray-800">Contact Details & Socials</h3>
           <p className="text-[11px] text-gray-500 mt-0.5">
-            These links appear in the &quot;Let&apos;s Connect&quot; / Contact section. Empty fields will be hidden on the public site.
+            Manage your email and LinkedIn here. Edit Instagram and other social links in Let’s Connect.
           </p>
         </div>
 

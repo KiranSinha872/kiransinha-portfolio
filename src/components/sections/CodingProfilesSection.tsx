@@ -2,8 +2,8 @@
 
 import React from 'react';
 import type { Profile } from '@/types';
-import { ExternalLink, Terminal, Flame, Code2 } from 'lucide-react';
-import { GitHubIcon } from '@/components/ui/PlatformIcons';
+import { ExternalLink } from 'lucide-react';
+import SocialLogo from '@/components/ui/SocialLogo';
 import Container from '@/components/ui/Container';
 
 interface CodingProfilesSectionProps {
@@ -45,7 +45,6 @@ export default function CodingProfilesSection({ profile }: CodingProfilesSection
       handle: getHandle(getUrl('github'), '@KiranSinha872'),
       url: getUrl('github') || 'https://github.com/KiranSinha872',
       description: 'Open-source repositories, full-stack web applications, and collaborative codebases.',
-      icon: <GitHubIcon className="w-5 h-5 text-[var(--foreground)]" />,
     },
     {
       id: 'leetcode',
@@ -53,7 +52,6 @@ export default function CodingProfilesSection({ profile }: CodingProfilesSection
       handle: getHandle(getUrl('leetcode'), '@kiransinha'),
       url: getUrl('leetcode') || 'https://leetcode.com',
       description: 'Algorithmic problem solving, data structures practice, and time-complexity optimization.',
-      icon: <Terminal className="w-5 h-5 text-[#0B7658]" />,
     },
     {
       id: 'codechef',
@@ -61,7 +59,6 @@ export default function CodingProfilesSection({ profile }: CodingProfilesSection
       handle: getHandle(getUrl('codechef'), '@kiransinha'),
       url: getUrl('codechef') || 'https://www.codechef.com',
       description: 'Competitive programming contests, division rated rounds, and mathematical challenge solving.',
-      icon: <Flame className="w-5 h-5 text-amber-500" />,
     },
     {
       id: 'codeforces',
@@ -69,7 +66,6 @@ export default function CodingProfilesSection({ profile }: CodingProfilesSection
       handle: getHandle(getUrl('codeforces'), '@kiransinha'),
       url: getUrl('codeforces') || 'https://codeforces.com',
       description: 'Speed-round programming contests, global algorithmic challenges, and graph theory problem sets.',
-      icon: <Code2 className="w-5 h-5 text-blue-500" />,
     },
   ];
 
@@ -80,7 +76,7 @@ export default function CodingProfilesSection({ profile }: CodingProfilesSection
     >
       <Container>
         {/* Section Header */}
-        <div className="pb-10 border-b border-[var(--line)]">
+        <div className="stagger pb-10 border-b border-[var(--line)]">
           <div className="flex items-center gap-2 mb-3">
             <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0B7658] font-bold">
               [ 04.5 / PROFILES ]
@@ -103,12 +99,12 @@ export default function CodingProfilesSection({ profile }: CodingProfilesSection
               href={p.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--background)] hover:border-[#0B7658]/50 hover:shadow-xs transition-all duration-200"
+              className="reveal lift group flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-[var(--line)] bg-[var(--background)] hover:border-[#0B7658]/50 hover:shadow-xs transition-all duration-200"
             >
               <div>
                 <div className="flex items-center justify-between gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    {p.icon}
+                    <SocialLogo name={p.id}/>
                   </div>
                   <ExternalLink className="w-4 h-4 text-[var(--muted)] group-hover:text-[#0B7658] transition-colors" />
                 </div>
@@ -128,7 +124,7 @@ export default function CodingProfilesSection({ profile }: CodingProfilesSection
 
               <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between text-[11px] font-mono text-[var(--muted)]">
                 <span>View Profile</span>
-                <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
+                <span className="group-hover:translate-x-1 group-focus-visible:translate-x-1 transition-transform duration-300 text-[#0B7658]">
                   ↗
                 </span>
               </div>

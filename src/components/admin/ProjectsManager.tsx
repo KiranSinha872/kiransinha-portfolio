@@ -8,11 +8,13 @@ import {
   deleteProject,
 } from '@/lib/services/firestore';
 import { uploadFileToStorage } from '@/lib/services/storage';
+import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { useToast } from '@/components/ui/Toast';
 import ImageCropModal from '@/components/ui/ImageCropModal';
 import type { Project } from '@/types';
 import { Plus, Loader2 } from 'lucide-react';
 import ProjectFormModal from './ProjectFormModal';
+import { homepageLimit, rankProjects } from '@/lib/utils/projectSelection';
 import ProjectAdminCard from './ProjectAdminCard';
 
 export default function ProjectsManager() {
@@ -45,7 +47,7 @@ export default function ProjectsManager() {
     try {
       setLoading(true);
       const data = await getProjectsList();
-      setList(data);
+      setList(rankProjects(data));
     } catch (err) {
       console.error('Fetch projects error:', err);
       showToast('error', 'Failed to load projects.');
@@ -175,7 +177,7 @@ export default function ProjectsManager() {
         showToast('success', 'Project created successfully.');
       }
       setModalOpen(false);
-      await loadData();
+      await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
       console.error('Submit project error:', err);
       showToast('error', 'Failed to save project.');
@@ -190,7 +192,7 @@ export default function ProjectsManager() {
     try {
       await deleteProject(id);
       showToast('success', `Deleted project "${title}".`);
-      await loadData();
+      await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
       console.error('Delete project error:', err);
       showToast('error', 'Failed to delete project.');
@@ -205,7 +207,7 @@ export default function ProjectsManager() {
         <div>
           <h2 className="text-lg font-bold text-gray-900">Project Showcase</h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Manage portfolio projects, tech stacks, live links, and screenshot assets.
+            The first {homepageLimit} appear on the homepage. Featured projects come first, then display order.
           </p>
         </div>
 
@@ -236,10 +238,11 @@ export default function ProjectsManager() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {list.map((item) => (
+          {list.map((item, index) => (
             <ProjectAdminCard
               key={item.id}
               item={item}
+              onHomepage={index < homepageLimit}
               isDeleting={deletingId === item.id}
               onEdit={openEditModal}
               onDelete={handleDelete}

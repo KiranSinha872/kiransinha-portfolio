@@ -8,7 +8,7 @@ import { revalidatePath } from 'next/cache';
  */
 export async function revalidatePortfolio(): Promise<{ success: boolean }> {
   try {
-    revalidatePath('/');
+    revalidatePath('/', 'layout');
     return { success: true };
   } catch (err) {
     console.warn('revalidatePortfolio warning:', err);

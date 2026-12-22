@@ -51,7 +51,6 @@ export default function SkillsManager() {
   const [form, setForm] = useState<Omit<Skill, 'id'>>({
     name: '',
     category: 'Programming',
-    proficiency: 90,
     featured: false,
     order: 0,
   });
@@ -77,13 +76,13 @@ export default function SkillsManager() {
 
   // Compute active categories dynamically
   const dbCategories = Array.from(
-    new Set(list.map((s) => s.category?.trim()).filter(Boolean) as string[])
+    new Set(list.map((s) => s.category.trim() || 'Other'))
   );
   const allKnownCategories = Array.from(
-    new Set([...CATEGORIES, ...customCategories, ...dbCategories])
+    new Set([...dbCategories, ...customCategories])
   );
   const activeCategories = allKnownCategories.filter(
-    (cat) => !deletedCategories.includes(cat)
+    (cat) => dbCategories.includes(cat) || !deletedCategories.includes(cat)
   );
 
   const openAddModal = (defaultCategory?: SkillCategory) => {
@@ -91,7 +90,6 @@ export default function SkillsManager() {
     setForm({
       name: '',
       category: defaultCategory || activeCategories[0] || 'Programming',
-      proficiency: 90,
       featured: false,
       order: list.length + 1,
     });
@@ -103,7 +101,6 @@ export default function SkillsManager() {
     setForm({
       name: item.name,
       category: item.category,
-      proficiency: item.proficiency ?? 90,
       featured: item.featured ?? false,
       order: item.order ?? 1,
     });
@@ -224,7 +221,7 @@ export default function SkillsManager() {
       }
 
       setModalOpen(false);
-      await loadData();
+      await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
       console.error('Save skill error:', err);
       showToast('error', 'Failed to save skill.');
@@ -239,7 +236,7 @@ export default function SkillsManager() {
     try {
       await deleteSkill(id);
       showToast('success', `Deleted skill "${name}".`);
-      await loadData();
+      await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
       console.error('Delete skill error:', err);
       showToast('error', 'Failed to delete skill.');
@@ -294,17 +291,17 @@ export default function SkillsManager() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="divide-y divide-gray-200">
           {activeCategories.map((cat) => {
-            const catSkills = list.filter((s) => (s.category || 'Other') === cat);
+            const catSkills = list.filter((s) => (s.category.trim() || 'Other') === cat);
 
             return (
               <div
                 key={cat}
-                className="p-4 border border-gray-200 rounded bg-white space-y-3 flex flex-col justify-between shadow-xs hover:border-gray-300 transition-colors"
+                className="min-w-0 py-3 bg-white"
               >
                 <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-gray-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <h3 className="text-xs font-bold text-gray-900">{cat}</h3>
                       <span className="text-[11px] text-gray-500 font-mono">
@@ -341,20 +338,15 @@ export default function SkillsManager() {
                     {catSkills.map((skill) => (
                       <div
                         key={skill.id}
-                        className="flex items-center gap-1.5 pl-2 pr-1 py-1 rounded border border-gray-200 bg-gray-50 text-xs text-gray-800"
+                        className="flex max-w-full items-center gap-1.5 pl-2 pr-1 py-1 [overflow-wrap:anywhere] rounded border border-gray-200 bg-gray-50 text-xs text-gray-800"
                       >
                         <span className="font-medium">{skill.name}</span>
-                        {skill.proficiency && (
-                          <span className="text-[10px] text-gray-500 font-mono">
-                            {skill.proficiency}%
-                          </span>
-                        )}
                         <div className="flex items-center gap-0.5 pl-1 border-l border-gray-200 text-gray-500">
                           <button
                             type="button"
                             onClick={() => openEditModal(skill)}
-                            className="p-0.5 hover:text-gray-900"
-                            title="Edit"
+                            className="p-1.5 hover:text-gray-900"
+                            aria-label={`Edit ${skill.name}`} title="Edit"
                           >
                             <Pencil className="w-3 h-3" />
                           </button>
@@ -362,8 +354,8 @@ export default function SkillsManager() {
                             type="button"
                             disabled={deletingId === skill.id}
                             onClick={() => skill.id && handleDelete(skill.id, skill.name)}
-                            className="p-0.5 hover:text-red-600 disabled:opacity-50"
-                            title="Delete"
+                            className="p-1.5 hover:text-red-600 disabled:opacity-50"
+                            aria-label={`Delete ${skill.name}`} title="Delete"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -372,7 +364,7 @@ export default function SkillsManager() {
                     ))}
                     {catSkills.length === 0 && (
                       <span className="text-xs text-gray-400 italic py-1">
-                        No skills in {cat}
+                        No skills yet
                       </span>
                     )}
                   </div>
@@ -389,7 +381,7 @@ export default function SkillsManager() {
         editingId={editingId}
         form={form}
         submitting={submitting}
-        categories={activeCategories}
+        categories={Array.from(new Set([...activeCategories, ...CATEGORIES.filter(cat => !deletedCategories.includes(cat))]))}
         onClose={() => setModalOpen(false)}
         onChange={setForm}
         onSubmit={handleSubmit}

@@ -85,6 +85,7 @@ export const SKILL_ALIASES: Record<string, string> = {
   'postman': 'postman',
   'vs code & postman': 'postman',
   'docker': 'docker',
+  'gemini': 'googlegemini',
   'python': 'python',
 };
 

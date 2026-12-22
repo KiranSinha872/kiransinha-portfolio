@@ -62,8 +62,8 @@ function DashboardContent() {
       </div>
 
       {/* Main Tab Panel */}
-      <FadeIn y={15}>
-        <div className="p-6 sm:p-8 bg-[#141414] border border-white/10 rounded-3xl shadow-xl backdrop-blur-sm">
+      <FadeIn>
+        <div className="p-4 sm:p-6 bg-white text-gray-900 rounded-2xl">
           {renderTabContent()}
         </div>
       </FadeIn>

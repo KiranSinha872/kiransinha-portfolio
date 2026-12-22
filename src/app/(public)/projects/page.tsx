@@ -8,7 +8,8 @@ import { getProfile, getProjectsList } from '@/lib/services/firestore';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'All Projects | Kiran Sinha',
+  title: 'All Projects',
+  alternates: { canonical: '/projects' },
   description:
     'Comprehensive showcase of software engineering projects, web applications, and technical work by Kiran Sinha.',
 };
@@ -37,7 +38,7 @@ export default async function AllProjectsPage() {
         </div>
 
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[var(--line)]">
+        <div className="reveal flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[var(--line)]">
           <div>
             <div className="inline-flex flex-col items-start">
               <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[var(--muted)]">
@@ -71,7 +72,7 @@ export default async function AllProjectsPage() {
 
         {/* Projects Grid */}
         {allProjects.length > 0 ? (
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="stagger mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {allProjects.map((project, idx) => (
               <ProjectCard
                 key={project.id || project.slug || idx}

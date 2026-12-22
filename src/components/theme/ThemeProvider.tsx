@@ -52,7 +52,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [mode]);
 
   const transitionTo = (newMode: ThemeMode) => {
-    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+    if (typeof document !== 'undefined' && 'startViewTransition' in document &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (document as any).startViewTransition(() => {
         applyThemeToDOM(newMode);

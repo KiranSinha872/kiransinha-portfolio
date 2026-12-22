@@ -73,13 +73,14 @@ export default function ProfileBioSection({
 
         <div>
           <label className="block text-xs font-medium text-gray-700 mb-1">
-            About (About Section)
+            About section
           </label>
           <p className="text-[11px] text-gray-500 mb-1.5">
-            Comprehensive story and background for the scroll-reveal About section.
+            Your story on the homepage. Separate paragraphs with a blank line.
           </p>
           <textarea
-            rows={4}
+            aria-label="About section"
+            rows={6}
             value={formData.about || ''}
             onChange={(e) => onChange({ about: e.target.value })}
             placeholder="e.g. I am a first-year B.Tech student specializing in Artificial Intelligence & Machine Learning..."

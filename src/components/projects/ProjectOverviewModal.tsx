@@ -167,7 +167,7 @@ export default function ProjectOverviewModal({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/80 backdrop-blur-md"
+        className="fixed inset-0 bg-black/85"
         style={{
           opacity: entered && !isExiting ? 1 : 0,
           transition: shouldReduceMotion ? 'none' : 'opacity 280ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -189,7 +189,7 @@ export default function ProjectOverviewModal({
         tabIndex={-1}
       >
         {/* Top Header Bar */}
-        <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-4 bg-[#141416]/95 backdrop-blur border-b border-white/10">
+        <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-4 bg-[#141416] border-b border-white/10">
           <div className="flex items-center gap-3">
             <span className="font-mono text-xs font-semibold tracking-wider text-[#0B7658] bg-[#0B7658]/15 px-2.5 py-1 rounded-full border border-[#0B7658]/30">
               PROJECT {projectNumber} / {totalCount}

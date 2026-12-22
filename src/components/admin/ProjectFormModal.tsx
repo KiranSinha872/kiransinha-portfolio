@@ -256,7 +256,13 @@ export default function ProjectFormModal({
             )}
           </div>
 
-          {/* Featured toggle */}
+          <label className="block text-xs font-medium text-gray-700">
+            Display order
+            <input type="number" min="0" step="1" required
+              className="mt-1 block w-24 rounded border border-gray-300 p-2"
+              value={form.order ?? ''}
+              onChange={e => onChange({ ...form, order: e.target.value === '' ? undefined : Number(e.target.value) })} />
+          </label>
           <div className="flex items-center gap-2 pt-1">
             <input
               id="featured-project"
@@ -269,7 +275,7 @@ export default function ProjectFormModal({
               htmlFor="featured-project"
               className="text-xs text-gray-700 select-none cursor-pointer"
             >
-              Feature this project on public homepage
+              Prioritize this project for the homepage
             </label>
           </div>
 

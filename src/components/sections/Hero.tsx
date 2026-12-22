@@ -1,8 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
 import { FileText, ArrowRight } from 'lucide-react';
 import { LinkedInIcon } from '@/components/ui/PlatformIcons';
 import PublicResumeModal from '@/components/ui/PublicResumeModal';
@@ -18,9 +17,10 @@ interface HeroProps {
 }
 
 export default function PublicHero({ profile }: HeroProps) {
+  const [ready, setReady] = useState(false);
+  const finishIntro = useCallback(() => setReady(true), []);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [devCardModalOpen, setDevCardModalOpen] = useState(false);
-  const shouldReduceMotion = useReducedMotion();
 
   // Short bio preview
   const bio =
@@ -37,7 +37,7 @@ export default function PublicHero({ profile }: HeroProps) {
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView({ behavior: 'auto' });
     }
   };
 
@@ -48,7 +48,7 @@ export default function PublicHero({ profile }: HeroProps) {
       aria-label="Introduction"
     >
       {/* 1. Staggered Intro Loader (Session-based, reduced-motion compliant, hydration-safe) */}
-      <IntroLoader />
+      <IntroLoader onComplete={finishIntro} />
 
       {/* 2. Verlet Physics Pull-Cord Lamp */}
       <PullCord />
@@ -57,7 +57,7 @@ export default function PublicHero({ profile }: HeroProps) {
         <div className="flex flex-col lg:flex-row items-end justify-between min-h-[460px] sm:min-h-[540px] lg:min-h-[640px] gap-8 lg:gap-4">
           
           {/* Left Text & Interactive Intro Column */}
-          <div className="w-full lg:w-1/2 flex flex-col items-start pb-8 sm:pb-12 lg:pb-16 z-20">
+          <div className={`${ready ? 'hero-ready' : ''} w-full lg:w-1/2 flex flex-col items-start pb-8 sm:pb-12 lg:pb-16 z-20`}>
             
             {/* Top Eyebrow Tag */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] text-xs text-[var(--muted)] font-medium mb-4 sm:mb-6">
@@ -66,12 +66,7 @@ export default function PublicHero({ profile }: HeroProps) {
             </div>
 
             {/* Headline with Greeting */}
-            <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-3"
-            >
+            <div className="space-y-3">
               <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[var(--foreground)] leading-[1.04]">
                 Hi, I&apos;m Kiran.
               </h1>
@@ -85,7 +80,7 @@ export default function PublicHero({ profile }: HeroProps) {
               <div className="pt-0.5 pb-1">
                 <FlipCalendar />
               </div>
-            </motion.div>
+            </div>
 
             {/* Bio Paragraph */}
             <p className="mt-4 sm:mt-6 text-base sm:text-lg text-[var(--foreground)]/80 max-w-[440px] leading-relaxed font-normal">
@@ -95,14 +90,13 @@ export default function PublicHero({ profile }: HeroProps) {
             {/* Action Buttons */}
             <div className="mt-7 sm:mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
               {/* Primary "Get in touch" */}
-              <button
-                type="button"
-                onClick={() => scrollToSection('contact')}
+              <Link
+                href="/#contact"
                 className="group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[var(--btn-bg)] text-[var(--btn-fg)] text-xs sm:text-sm font-semibold tracking-wider uppercase hover:opacity-90 transition-all cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658]"
               >
                 <span>Get in touch</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </button>
+              </Link>
 
               {/* Outline "See my work" */}
               <button
@@ -144,7 +138,7 @@ export default function PublicHero({ profile }: HeroProps) {
           </div>
 
           {/* Right Column: Interactive Cut-Out Portrait with Per-Part Highlighting (Green circle removed) */}
-          <div className="relative w-full lg:w-1/2 flex items-end justify-center lg:justify-end pb-0">
+          <div className={`${ready ? 'page-enter' : ''} relative w-full lg:w-1/2 flex items-end justify-center lg:justify-end pb-0`}>
             <InteractivePortrait onOpenDevCard={() => setDevCardModalOpen(true)} />
           </div>
 
@@ -168,7 +162,7 @@ export default function PublicHero({ profile }: HeroProps) {
 
           <div>
             <Link
-              href="#about"
+              href="#education"
               className="group inline-flex items-center gap-1.5 hover:text-[#0B7658] text-[var(--foreground)] transition-colors"
             >
               <span>Scroll to explore</span>

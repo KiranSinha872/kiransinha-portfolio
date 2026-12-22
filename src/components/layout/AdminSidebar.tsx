@@ -18,12 +18,12 @@ import { useAuth } from '@/lib/supabase/auth-context';
 import { useState } from 'react';
 
 export const ADMIN_TABS = [
-  { id: 'profile', name: 'Profile & Picture', icon: UserCheck },
+  { id: 'profile', name: 'Profile & About', icon: UserCheck },
   { id: 'education', name: 'Education', icon: GraduationCap },
   { id: 'skills', name: 'Skills', icon: Cpu },
   { id: 'certifications', name: 'Certifications', icon: Award },
   { id: 'projects', name: 'Projects', icon: FolderGit2 },
-  { id: 'contact', name: 'Contact Info', icon: Mail },
+  { id: 'contact', name: 'Let’s Connect', icon: Mail },
 ] as const;
 
 export type AdminTabId = (typeof ADMIN_TABS)[number]['id'];

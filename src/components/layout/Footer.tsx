@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { sectionLinks } from '@/lib/utils/sectionLinks';
 import Link from 'next/link';
 import { Lock, ArrowUp } from 'lucide-react';
 import { GitHubIcon, LinkedInIcon } from '@/components/ui/PlatformIcons';
@@ -38,7 +39,7 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const profile = clientProfile ?? initialProfile ?? null;
@@ -55,41 +56,12 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
   const strokeDashoffset = circumference - scrollProgress * circumference;
 
   return (
-    <footer className="bg-[var(--surface)] border-t border-[var(--line)] pt-16 pb-12 text-[var(--foreground)] transition-colors duration-250 relative overflow-hidden">
-      <div className="shell space-y-12">
+    <footer className="bg-[var(--surface)] border-t border-[var(--line)] py-6 text-[var(--foreground)] transition-colors duration-250 relative overflow-hidden">
+      <div className="shell space-y-4">
         {/* Top Navigation & Back-to-Top Row */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-8 border-b border-[var(--line)]/70">
-          <div className="flex items-center gap-6 text-xs font-mono">
-            <Link
-              href="#home"
-              className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
-            >
-              Home
-            </Link>
-            <Link
-              href="#about"
-              className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
-            >
-              Journey
-            </Link>
-            <Link
-              href="#skills"
-              className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
-            >
-              Skills
-            </Link>
-            <Link
-              href="#projects"
-              className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
-            >
-              Projects
-            </Link>
-            <Link
-              href="#contact"
-              className="hover:text-[#0B7658] text-[var(--foreground)] transition-colors uppercase"
-            >
-              Contact
-            </Link>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-[var(--line)]/70">
+          <div className="flex flex-wrap justify-center items-center gap-4 text-sm">
+            {sectionLinks.map(link => <a href={link.href} key={link.href} className="hover:text-[#0B7658]">{link.name}</a>)}
           </div>
 
           {/* Circular SVG Back to Top Button */}
@@ -106,7 +78,7 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
                 cx="24"
                 cy="24"
                 r={radius}
-                className="text-[var(--line)]"
+                className="hidden sm:inline text-[var(--line)]"
                 strokeWidth="2.5"
                 stroke="currentColor"
                 fill="transparent"
@@ -128,19 +100,12 @@ export default function PublicFooter({ profile: initialProfile }: FooterProps) {
           </button>
         </div>
 
-        {/* Giant Viewport-Scaled Name Wordmark (Matching Reference Spec) */}
-        <div className="w-full overflow-hidden select-none py-2 text-center" aria-hidden="true">
-          <span className="block text-[13.5vw] font-black leading-none tracking-tighter uppercase text-[var(--foreground)]/90 hover:text-[#0B7658] transition-colors duration-500">
-            {name}
-          </span>
-        </div>
-
         {/* Bottom Credits & Legal Row */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-[var(--line)] text-xs text-[var(--muted)] font-mono">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--accent)] font-mono">
+          <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
             <span>© {currentYear} {name}. All rights reserved.</span>
             <span>•</span>
-            <span className="text-[var(--muted)]/80">Design inspired by Rishi Thakor</span>
+            <span className="text-[var(--accent)]">Design inspired by Rishi Thakor</span>
           </div>
 
           <div className="flex items-center gap-4">

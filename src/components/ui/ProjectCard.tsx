@@ -30,20 +30,20 @@ export default function ProjectCard({
     : {};
 
   return (
-    <div className="group flex flex-col">
+    <div id={project.slug} className="group lift scroll-mt-24 flex flex-col">
       {/* a. Header: Small number (01, 02) in DM Serif Display + Title in bold small caps, subtitle underneath in muted text */}
       <div className="mb-2.5">
         <div className="flex items-baseline gap-2.5">
-          <span className="font-serif-num text-base font-normal text-[#121212] select-none shrink-0">
+          <span className="font-serif-num text-base font-normal text-[var(--foreground)] select-none shrink-0">
             {formattedNumber}
           </span>
-          <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#121212] group-hover:text-[#0B7658] transition-colors duration-200 leading-snug line-clamp-2">
+          <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--foreground)] group-hover:text-[#0B7658] transition-colors duration-200 leading-snug line-clamp-2">
             {project.title}
           </h3>
         </div>
 
         {project.tagline && (
-          <p className="text-xs text-[#5B5B5B] mt-1 leading-normal font-normal">
+          <p className="text-xs text-[var(--accent)] mt-1 leading-normal font-normal">
             {project.tagline}
           </p>
         )}
@@ -68,12 +68,12 @@ export default function ProjectCard({
             className="object-cover object-top select-none pointer-events-none transition-transform duration-300 motion-safe:group-hover:scale-[1.02]"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-[#5B5B5B] select-none">
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-[var(--accent)] select-none">
             <Code2 className="w-8 h-8 text-[#0B7658] mb-2" />
             <span className="text-xs uppercase tracking-wider font-semibold text-[#121212]">
               {project.title}
             </span>
-            <span className="text-[11px] text-[#5B5B5B] mt-1 text-center">
+            <span className="text-[11px] text-[var(--accent)] mt-1 text-center">
               Preview Unavailable
             </span>
           </div>
@@ -84,21 +84,21 @@ export default function ProjectCard({
       {showDescription ? (
         <div className="mt-4 flex flex-col flex-1 justify-between">
           {project.description && (
-            <p className="text-xs sm:text-sm text-[#5B5B5B] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--accent)] leading-relaxed">
               {project.description}
             </p>
           )}
 
           {tags.length > 0 && (
             <div className="mt-4 pt-3.5 border-t border-[#DADADA]">
-              <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#121212] block mb-2">
+              <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--foreground)] block mb-2">
                 Tech Stack
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {tags.map((tech) => (
                   <span
                     key={tech}
-                    className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-white border border-[#DADADA] text-[#121212] transition-colors hover:border-[#0B7658] hover:text-[#0B7658]"
+                    className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-[var(--chip-bg)] border border-[var(--chip-line)] text-[var(--foreground)] transition-colors hover:border-[#0B7658] hover:text-[#0B7658]"
                   >
                     {tech}
                   </span>
@@ -107,7 +107,7 @@ export default function ProjectCard({
             </div>
           )}
 
-          <div className="mt-4 pt-3 flex items-center justify-between text-xs text-[#5B5B5B] border-t border-[#DADADA]">
+          <div className="mt-4 pt-3 flex items-center justify-between text-xs text-[var(--accent)] border-t border-[#DADADA]">
             <div className="flex items-center gap-4">
               {project.liveUrl && (
                 <a
@@ -135,7 +135,7 @@ export default function ProjectCard({
         </div>
       ) : (
         /* Default compact footer for home page grid */
-        <div className="mt-3 flex items-center justify-between text-xs text-[#5B5B5B] gap-2">
+        <div className="mt-3 flex items-center justify-between text-xs text-[var(--accent)] gap-2">
           {project.repoUrl ? (
             <a
               href={project.repoUrl}
@@ -146,12 +146,12 @@ export default function ProjectCard({
               Source code
             </a>
           ) : (
-            <span className="text-[#5B5B5B]/60 text-[11px]">Private source</span>
+            <span className="text-[var(--accent)]/60 text-[11px]">Private source</span>
           )}
 
           {tags.length > 0 && (
             <span
-              className="truncate text-right text-[11px] text-[#5B5B5B]"
+              className="truncate text-right text-[11px] text-[var(--accent)]"
               title={tags.join(', ')}
             >
               {tags.join(', ')}

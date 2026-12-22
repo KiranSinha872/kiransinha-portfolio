@@ -3,13 +3,15 @@
 import React, { useState, useEffect } from 'react';
 import { getProfile, updateProfile } from '@/lib/services/firestore';
 import { uploadResumeFile } from '@/lib/services/storage';
+import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { useToast } from '@/components/ui/Toast';
 import ResumeViewerModal from '@/components/ui/ResumeViewerModal';
 import ProfileMediaSection from '@/components/admin/ProfileMediaSection';
 import ProfileBioSection from '@/components/admin/ProfileBioSection';
 import ProfileBadgesSection from '@/components/admin/ProfileBadgesSection';
 import ProfileSocialsSection from '@/components/admin/ProfileSocialsSection';
-import type { Profile, SocialLink } from '@/types';
+import { syncNetworkUrls } from '@/lib/utils/contactLinks';
+import type { Profile } from '@/types';
 import { Loader2, Save } from 'lucide-react';
 
 export default function ProfileManager() {
@@ -139,11 +141,10 @@ export default function ProfileManager() {
         leetcodeUrl: formData.leetcodeUrl?.trim() || '',
         codechefUrl: formData.codechefUrl?.trim() || '',
         codeforcesUrl: formData.codeforcesUrl?.trim() || '',
-        socials: (formData.socials || []).filter(
-          (s): s is SocialLink => Boolean(s.platform?.trim() && s.url?.trim())
-        ),
+        socials: syncNetworkUrls(formData),
       });
 
+      await revalidatePortfolio();
       showToast('success', 'Profile details saved successfully.');
     } catch (err) {
       console.error('Error updating profile:', err);
@@ -164,7 +165,7 @@ export default function ProfileManager() {
   return (
     <div className="space-y-6">
       <div className="border-b border-gray-200 pb-3">
-        <h2 className="text-lg font-bold text-gray-900">Profile & Resume</h2>
+        <h2 className="text-lg font-bold text-gray-900">Profile, About & Resume</h2>
         <p className="text-xs text-gray-500 mt-0.5">
           Update your public profile details, headline, biography, and resume document.
         </p>
@@ -183,7 +184,7 @@ export default function ProfileManager() {
         {/* Text Details & Bio */}
         <ProfileBioSection formData={formData} onChange={handleFieldChange} />
 
-        {/* About Section Highlight Badges */}
+        {/* About section details */}
         <ProfileBadgesSection formData={formData} onChange={handleFieldChange} />
 
         {/* Contact & Connect Links and Coding Profiles */}

@@ -3,16 +3,14 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Code2 } from 'lucide-react';
+import { homepageLimit, rankProjects } from '@/lib/utils/projectSelection';
+import { ArrowRight, Code2 } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import type { Project } from '@/types';
 import ProjectOverviewModal from './ProjectOverviewModal';
 import {
   DOORS_MOTION,
-  computePushInFrame,
-  easeOutCubic,
   mobileDwell,
-  stepDoorSpring,
 } from '@/lib/config/doorsMotion';
 
 interface ProjectDoorsProps {
@@ -30,25 +28,11 @@ const DOOR_THEMES = [
   { door: '#3d3422', glow: '220, 190, 80' },
 ];
 
-interface SpringEntry {
-  x: number;
-  v: number;
-  target: number;
-  raf: number;
-  lastMs: number;
-}
-
 export default function ProjectDoors({ projects }: ProjectDoorsProps) {
-  const displayProjects = useMemo(() => {
-    if (!projects || projects.length === 0) return [];
-    return [...projects]
-      .sort((a, b) => {
-        if (a.featured && !b.featured) return -1;
-        if (!a.featured && b.featured) return 1;
-        return (a.order ?? 0) - (b.order ?? 0);
-      })
-      .slice(0, 6);
-  }, [projects]);
+  const displayProjects = useMemo(
+    () => rankProjects(projects).slice(0, homepageLimit),
+    [projects]
+  );
 
   const shouldReduceMotion = useReducedMotion() ?? false;
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -65,25 +49,15 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
 
   const phaseRef = useRef<DoorPhase>('idle');
   const activeIdxRef = useRef<number | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const mobileWrapRef = useRef<HTMLDivElement>(null);
   const mobileRowRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
   const badgeShownRef = useRef(false);
 
-  const openingRefs = useRef<(HTMLDivElement | null)[]>([]);
   const doorLeafRefs = useRef<(HTMLDivElement | null)[]>([]);
   const doorShadeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const springsRef = useRef<SpringEntry[]>([]);
   const timersRef = useRef<number[]>([]);
-  const pushRafRef = useRef<number>(0);
-  const pushStateRef = useRef<{ tx: number; ty: number; scale: number }>({
-    tx: 0,
-    ty: 0,
-    scale: 1,
-  });
-
   const setPhaseSync = useCallback((next: DoorPhase) => {
     phaseRef.current = next;
     setPhase(next);
@@ -117,64 +91,12 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     };
   }, []);
 
-  // Preload thumbnails
-  useEffect(() => {
-    displayProjects.forEach((p) => {
-      if (p.thumbnailUrl) {
-        const img = new window.Image();
-        img.src = p.thumbnailUrl;
-      }
-    });
-  }, [displayProjects]);
-
-  // Spring driver for a single door leaf (writes transform/opacity directly at 60/120fps)
-  const setDoorSpringTarget = useCallback(
-    (idx: number, targetNormalized: number) => {
-      const leaf = doorLeafRefs.current[idx];
-      if (!leaf) return;
-
-      if (shouldReduceMotion) {
-        leaf.style.transform = 'rotateY(0deg)';
-        return;
-      }
-
-      if (!springsRef.current[idx]) {
-        springsRef.current[idx] = { x: 0, v: 0, target: 0, raf: 0, lastMs: 0 };
-      }
-      const s = springsRef.current[idx];
-      s.target = targetNormalized;
-
-      if (s.raf) return;
-      s.lastMs = performance.now();
-
-      const tick = (now: number) => {
-        const dt = (now - s.lastMs) / 1000;
-        s.lastMs = now;
-        const next = stepDoorSpring(s.x, s.v, s.target, dt);
-        s.x = next.x;
-        s.v = next.v;
-
-        const clamped = Math.max(0, s.x);
-        const angle = clamped * DOORS_MOTION.fullOpenDeg;
-        const currentLeaf = doorLeafRefs.current[idx];
-        const currentShade = doorShadeRefs.current[idx];
-        if (currentLeaf) {
-          currentLeaf.style.transform = `rotateY(${angle.toFixed(3)}deg)`;
-        }
-        if (currentShade) {
-          currentShade.style.opacity = String(Math.min(0.5, clamped * 0.5));
-        }
-
-        if (next.settled) {
-          s.raf = 0;
-          return;
-        }
-        s.raf = requestAnimationFrame(tick);
-      };
-      s.raf = requestAnimationFrame(tick);
-    },
-    [shouldReduceMotion]
-  );
+  const setDoorAngle = useCallback((idx: number, amount: number) => {
+    const leaf = doorLeafRefs.current[idx];
+    const shade = doorShadeRefs.current[idx];
+    if (leaf) leaf.style.transform = `rotateY(${shouldReduceMotion ? 0 : amount * DOORS_MOTION.fullOpenDeg}deg)`;
+    if (shade) shade.style.opacity = String(shouldReduceMotion ? 0 : amount * .5);
+  }, [shouldReduceMotion]);
 
   // Cursor badge positioning (1:1 GPU translate3d, zero React state updates)
   const moveBadge = useCallback((clientX: number, clientY: number) => {
@@ -191,14 +113,6 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
   // Reset everything cleanly (used on unmount or ESC mid-animation)
   const abortSequenceToIdle = useCallback(() => {
     clearTimers();
-    cancelAnimationFrame(pushRafRef.current);
-    pushRafRef.current = 0;
-
-    if (stageRef.current) {
-      stageRef.current.style.transform = '';
-      stageRef.current.style.transformOrigin = '';
-    }
-    pushStateRef.current = { tx: 0, ty: 0, scale: 1 };
     setVeilVisible(false);
     setIsModalOpen(false);
     setIsModalExiting(false);
@@ -206,8 +120,8 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     setPressedIdx(null);
 
     displayProjects.forEach((_, idx) => {
-      setDoorSpringTarget(idx, 0);
-      setDoorSpringTarget(idx + 100, 0);
+      setDoorAngle(idx, 0);
+      setDoorAngle(idx + 100, 0);
     });
     const idx = activeIdxRef.current;
     activeIdxRef.current = null;
@@ -217,15 +131,12 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       const refIdx = isMobileScroll ? idx + 100 : idx;
       buttonRefs.current[refIdx]?.focus({ preventScroll: true });
     }
-  }, [clearTimers, displayProjects, isMobileScroll, setDoorSpringTarget, setPhaseSync]);
+  }, [clearTimers, displayProjects, isMobileScroll, setDoorAngle, setPhaseSync]);
 
   // Cleanup on unmount
   useEffect(() => {
-    const springs = springsRef.current;
     return () => {
       clearTimers();
-      cancelAnimationFrame(pushRafRef.current);
-      springs.forEach((s) => s?.raf && cancelAnimationFrame(s.raf));
     };
   }, [clearTimers]);
 
@@ -241,70 +152,6 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [phase, abortSequenceToIdle]);
-
-  // Camera push-in toward the open doorway gap
-  const startPushIn = useCallback(
-    (project: Project, idx: number) => {
-      const refIdx = isMobileScroll ? idx + 100 : idx;
-      const stage = stageRef.current;
-      const opening = openingRefs.current[refIdx];
-      const leaf = doorLeafRefs.current[refIdx];
-      if (!stage || !opening || !leaf) {
-        setVeilVisible(true);
-        setSelectedProject(project);
-        setIsModalOpen(true);
-        setPhaseSync('open');
-        return;
-      }
-
-      setPhaseSync('pushing');
-      const r = opening.getBoundingClientRect();
-      const dr = leaf.getBoundingClientRect();
-      const sr = stage.getBoundingClientRect();
-
-      const gapL = Math.min(Math.max(dr.right, r.left), r.right - 6);
-      const gw = Math.max(r.right - gapL, 10);
-      const gh = Math.max(r.height, 10);
-      const cx = (gapL + r.right) / 2;
-      const cy = r.top + gh * 0.5;
-
-      const sEnd = Math.min(
-        DOORS_MOTION.maxScale,
-        Math.max(window.innerWidth / gw, window.innerHeight / gh) * DOORS_MOTION.endScaleMultiplier
-      );
-      const tx = window.innerWidth / 2 - cx;
-      const ty = window.innerHeight / 2 - cy;
-
-      stage.style.transformOrigin = `${cx - sr.left}px ${cy - sr.top}px`;
-
-      const t0 = performance.now();
-      const dur = DOORS_MOTION.pushInDurationMs;
-      let handed = false;
-
-      const step = (now: number) => {
-        if (phaseRef.current !== 'pushing') return;
-        const p = Math.min(1, (now - t0) / dur);
-        const frame = computePushInFrame(p, tx, ty, sEnd);
-        pushStateRef.current = { tx: frame.translateX, ty: frame.translateY, scale: frame.scale };
-        stage.style.transform = `translate3d(${frame.translateX.toFixed(2)}px, ${frame.translateY.toFixed(2)}px, 0) scale(${frame.scale.toFixed(4)})`;
-
-        if (!handed && (frame.scale >= sEnd / DOORS_MOTION.endScaleMultiplier || p >= 1)) {
-          handed = true;
-          setVeilVisible(true);
-          setSelectedProject(project);
-          setIsModalExiting(false);
-          setIsModalOpen(true);
-          setPhaseSync('open');
-        }
-        if (p < 1) {
-          pushRafRef.current = requestAnimationFrame(step);
-        }
-      };
-
-      pushRafRef.current = requestAnimationFrame(step);
-    },
-    [isMobileScroll, setPhaseSync]
-  );
 
   // Open door sequence
   const handleDoorClick = useCallback(
@@ -329,8 +176,8 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       setPhaseSync('opening');
       displayProjects.forEach((_, k) => {
         if (k !== idx) {
-          setDoorSpringTarget(k, 0);
-          setDoorSpringTarget(k + 100, 0);
+          setDoorAngle(k, 0);
+          setDoorAngle(k + 100, 0);
         }
       });
 
@@ -341,21 +188,24 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       // Stage 2: Door swings inward to 70deg
       addTimer(() => {
         if (phaseRef.current === 'opening') {
-          setDoorSpringTarget(refIdx, 1);
+          setDoorAngle(refIdx, 1);
         }
       }, DOORS_MOTION.doorSwingDelayMs);
 
-      // Stage 3: Camera push-in toward the open gap
+      // Show the overview after the hinge has swung open.
       addTimer(() => {
         if (phaseRef.current === 'opening') {
-          startPushIn(project, idx);
+          setPhaseSync('open');
+          setSelectedProject(project);
+          setVeilVisible(true);
+          setIsModalOpen(true);
         }
       }, DOORS_MOTION.pushInDelayMs);
     },
-    [addTimer, displayProjects, isMobileScroll, setDoorSpringTarget, setPhaseSync, shouldReduceMotion, showBadge, startPushIn]
+    [addTimer, displayProjects, isMobileScroll, setDoorAngle, setPhaseSync, shouldReduceMotion, showBadge]
   );
 
-  // Close sequence: modal fades -> camera pulls back -> door swings shut
+  // Fade the overview and return the door to its resting angle.
   const handleCloseModal = useCallback(() => {
     if (phaseRef.current !== 'open') return;
     const idx = activeIdxRef.current;
@@ -381,46 +231,15 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       setSelectedProject(null);
       setVeilVisible(false);
 
-      const stage = stageRef.current;
-      const { tx, ty, scale } = pushStateRef.current;
-      if (!stage || scale <= 1.01) {
-        if (refIdx !== null) setDoorSpringTarget(refIdx, 0);
-        activeIdxRef.current = null;
-        setActiveIdx(null);
-        setPhaseSync('idle');
-        if (refIdx !== null) buttonRefs.current[refIdx]?.focus({ preventScroll: true });
-        return;
+      if (refIdx !== null) {
+        setDoorAngle(refIdx, 0);
+        buttonRefs.current[refIdx]?.focus({ preventScroll: true });
       }
-
-      const t0 = performance.now();
-      const dur = DOORS_MOTION.pullOutDurationMs;
-
-      const step = (now: number) => {
-        if (phaseRef.current !== 'closing') return;
-        const p = Math.min(1, (now - t0) / dur);
-        const e = easeOutCubic(p);
-        const sc = Math.exp(Math.log(scale) * (1 - e));
-        const cx = tx * (1 - e);
-        const cy = ty * (1 - e);
-        stage.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
-
-        if (p < 1) {
-          pushRafRef.current = requestAnimationFrame(step);
-        } else {
-          stage.style.transform = '';
-          stage.style.transformOrigin = '';
-          pushStateRef.current = { tx: 0, ty: 0, scale: 1 };
-          if (refIdx !== null) setDoorSpringTarget(refIdx, 0);
-          activeIdxRef.current = null;
-          setActiveIdx(null);
-          setPhaseSync('idle');
-          if (refIdx !== null) buttonRefs.current[refIdx]?.focus({ preventScroll: true });
-        }
-      };
-
-      pushRafRef.current = requestAnimationFrame(step);
+      activeIdxRef.current = null;
+      setActiveIdx(null);
+      setPhaseSync('idle');
     }, DOORS_MOTION.modalFadeMs);
-  }, [addTimer, isMobileScroll, setDoorSpringTarget, setPhaseSync, shouldReduceMotion]);
+  }, [addTimer, isMobileScroll, setDoorAngle, setPhaseSync, shouldReduceMotion]);
 
   // Mobile focused-door scroll scene + swipe
   useEffect(() => {
@@ -525,7 +344,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
         className={
           mobileMode
             ? 'shrink-0 w-[56vw] max-w-[230px] flex flex-col items-center'
-            : 'w-full max-w-[290px] flex flex-col items-center'
+            : 'w-full max-w-[290px] flex flex-col items-center motion-safe:will-change-[opacity]'
         }
         style={{
           opacity: dimmed ? 0.04 : 1,
@@ -536,20 +355,20 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
         onPointerEnter={(e) => {
           if (!canFineHover || phaseRef.current !== 'idle') return;
           setHoveredIdx(idx);
-          setDoorSpringTarget(idx, DOORS_MOTION.hoverCrackDeg / DOORS_MOTION.fullOpenDeg);
+          setDoorAngle(refIdx, DOORS_MOTION.hoverCrackDeg / DOORS_MOTION.fullOpenDeg);
           moveBadge(e.clientX, e.clientY);
           showBadge(true);
         }}
         onPointerLeave={() => {
           if (!canFineHover || phaseRef.current !== 'idle') return;
           setHoveredIdx((prev) => (prev === idx ? null : prev));
-          setDoorSpringTarget(idx, 0);
+          setDoorAngle(refIdx, 0);
           showBadge(false);
         }}
       >
         <div
-          className="relative w-full aspect-[1/2.25] select-none"
-          style={{ containerType: 'inline-size' }}
+          className="relative w-full aspect-[1/2.25] select-none motion-safe:will-change-transform"
+          style={{ transform: isFocusedOpening && phase !== 'closing' && !shouldReduceMotion ? 'scale(1.035)' : undefined, transition: 'transform 360ms var(--e-line)', containerType: 'inline-size' }}
         >
           <button
             ref={(el) => {
@@ -559,7 +378,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
             onClick={() => handleDoorClick(project, idx)}
             aria-haspopup="dialog"
             aria-label={`Open project door ${formattedNum}: ${project.title}`}
-            className={`relative block w-full h-full rounded-t-[50cqi] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658] focus-visible:ring-offset-4 ${
+            className={`project-door-trigger relative block w-full h-full rounded-t-[50cqi] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658] focus-visible:ring-offset-4 ${
               canFineHover ? 'cursor-none' : 'cursor-pointer'
             }`}
           >
@@ -583,9 +402,6 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
 
             {/* Perspective Chamber (.opening) */}
             <div
-              ref={(el) => {
-                openingRefs.current[refIdx] = el;
-              }}
               className="absolute left-[7.5cqi] right-[7.5cqi] top-[7.5cqi] bottom-0 rounded-t-[42.5cqi]"
               style={{
                 perspective: '160cqi',
@@ -665,6 +481,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
                   transformOrigin: '0 50%',
                   transform: 'rotateY(0deg)',
                   transformStyle: 'preserve-3d',
+                  transition: shouldReduceMotion ? 'none' : 'transform 450ms cubic-bezier(.2,.75,.22,1)',
                   willChange: 'transform',
                   background: `linear-gradient(100deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 30%, rgba(0,0,0,0.18) 100%), ${theme.door}`,
                   boxShadow:
@@ -766,7 +583,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
                     doorShadeRefs.current[refIdx] = el;
                   }}
                   className="absolute inset-0 rounded-t-[42.5cqi] bg-black pointer-events-none"
-                  style={{ opacity: 0 }}
+                  style={{ opacity: 0, transition: 'opacity 450ms ease-out' }}
                 />
               </div>
 
@@ -869,44 +686,31 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
 
       {/* Push-in Stage Wrapper */}
       <div
-        ref={stageRef}
-        className="relative pt-16 sm:pt-20 lg:pt-24 pb-16 sm:pb-24 bg-gradient-to-b from-[var(--background)] via-[var(--surface)] to-[var(--background)] border-b border-[var(--line)]"
-        style={{ willChange: phase === 'pushing' || phase === 'closing' ? 'transform' : 'auto' }}
+        className="relative py-10 sm:py-14 bg-gradient-to-b from-[var(--background)] via-[var(--surface)] to-[var(--background)] border-b border-[var(--line)]"
       >
         <div className="shell relative z-10">
           {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[var(--line)]">
+          <div className="stagger flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
             <div>
               <div className="inline-flex items-center gap-2">
                 <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[var(--muted)]">
-                  02 / SELECTED WORK
+                  03 / Selected work
                 </span>
                 <span className="h-[2px] w-6 bg-[#0B7658] rounded-full" aria-hidden="true" />
               </div>
-              <h2 className="mt-3 text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-[var(--foreground)] font-heading">
+              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--foreground)] font-heading">
                 Engineering Doors
               </h2>
             </div>
 
-            <div className="shrink-0">
-              <Link
-                href="/projects"
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] hover:bg-[var(--chip-bg-h)] text-xs font-semibold uppercase tracking-wider text-[var(--foreground)] hover:text-[#0B7658] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658]"
-              >
-                <span>View all projects ({projects.length})</span>
-                <span
-                  className="transform transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                >
-                  →
-                </span>
-              </Link>
-            </div>
+            <Link href="/projects" className="action-link shrink-0">
+              View All Projects ({projects.length}) <ArrowRight size={20} aria-hidden />
+            </Link>
           </div>
 
           {/* Desktop Wall Grid + Floating Side Info */}
-          <div className="hidden sm:block relative pt-14 pb-8">
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-10 lg:gap-12 justify-items-center">
+          <div className="hidden sm:block relative pt-10">
+            <div className="stagger grid grid-cols-3 gap-4 lg:gap-12 justify-items-center">
               {displayProjects.map((project, idx) => renderDoorUnit(project, idx, false))}
             </div>
 
@@ -969,7 +773,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
           >
             <div className="sticky top-0 h-[100svh] flex flex-col justify-between pt-16 pb-6 overflow-x-clip">
               {/* Focused Door Real Project Info */}
-              <div className="pt-3 border-t border-[var(--line)] space-y-2">
+              <div className="reveal pt-3 border-t border-[var(--line)] space-y-2">
                 <h3 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
                   {activeMobileProject.title}
                 </h3>
@@ -1019,11 +823,12 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
               <div className="overflow-visible pt-4">
                 <div
                   ref={mobileRowRef}
-                  className="flex items-end"
+                  className="stagger flex items-end"
                   style={{
                     gap: 'calc(50vw - 28vw + 0.75rem)',
                     paddingInline: 'calc(50% - 28vw)',
-                    willChange: 'transform',
+                    transition: shouldReduceMotion ? 'none' : 'transform 450ms cubic-bezier(.2,.75,.22,1)',
+                  willChange: 'transform',
                   }}
                 >
                   {displayProjects.map((project, idx) => renderDoorUnit(project, idx, true))}
@@ -1032,19 +837,6 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
             </div>
           </div>
 
-          {/* Bottom Bar */}
-          <div className="pt-8 border-t border-[var(--line)] flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="text-xs text-[var(--muted)] font-mono">
-              Displaying {displayProjects.length} of {projects.length} curated engineering projects
-            </span>
-            <Link
-              href="/projects"
-              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0B7658] hover:text-[#096148] transition-colors"
-            >
-              <span>Explore all projects archive</span>
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
         </div>
       </div>
 

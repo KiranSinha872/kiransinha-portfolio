@@ -8,17 +8,18 @@ import {
   deleteCertification,
 } from '@/lib/services/firestore';
 import { uploadFileToStorage } from '@/lib/services/storage';
+import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { useToast } from '@/components/ui/Toast';
 import ImageCropModal from '@/components/ui/ImageCropModal';
 import type { Certification } from '@/types';
 import {
-  Award,
   Plus,
   Pencil,
   Trash2,
   Loader2,
   ExternalLink,
 } from 'lucide-react';
+import CertificatePreview from '@/components/ui/CertificatePreview';
 import CertificationFormModal from './CertificationFormModal';
 
 export default function CertificationsManager() {
@@ -143,7 +144,7 @@ export default function CertificationsManager() {
         showToast('success', 'New certification recorded in Firestore!');
       }
       setModalOpen(false);
-      await loadData();
+      await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
       console.error('Save cert error:', err);
       showToast('error', 'Failed to save certification.');
@@ -158,7 +159,7 @@ export default function CertificationsManager() {
     try {
       await deleteCertification(id);
       showToast('success', `Deleted certification "${title}".`);
-      await loadData();
+      await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
       console.error('Delete cert error:', err);
       showToast('error', 'Failed to delete certification.');
@@ -203,40 +204,19 @@ export default function CertificationsManager() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {list.map((item) => (
             <div
               key={item.id}
               className="p-4 border border-gray-200 rounded flex flex-col justify-between gap-3 bg-white"
             >
-              <div className="flex items-start gap-3">
-                {item.badgeUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.badgeUrl}
-                    alt={item.title}
-                    className="w-10 h-10 rounded object-contain bg-gray-50 p-1 border border-gray-200 shrink-0"
-                  />
-                ) : (
-                  <div className="p-2 border border-gray-200 rounded text-gray-600 shrink-0">
-                    <Award className="w-5 h-5" />
-                  </div>
-                )}
-
-                <div className="space-y-0.5 flex-1 min-w-0 text-xs">
-                  <h3 className="font-bold text-gray-900 truncate">
-                    {item.title}
-                  </h3>
-                  <p className="text-gray-600">
-                    {item.issuer}
-                  </p>
-                  <div className="flex items-center gap-2 text-[11px] text-gray-500">
-                    <span>Issued {item.issueDate}</span>
-                    {item.credentialId && (
-                      <span className="truncate">• ID: {item.credentialId}</span>
-                    )}
-                  </div>
-                </div>
+              <CertificatePreview certificate={item} />
+              <div className="space-y-1 text-sm text-gray-700 [overflow-wrap:anywhere]">
+                <h3 className="font-semibold text-gray-900">{item.title}</h3>
+                <p>{item.issuer}</p>
+                {item.issueDate && <p>Issued {item.issueDate}</p>}
+                {item.expiryDate && <p>Expires {item.expiryDate}</p>}
+                {item.credentialId && <p>ID {item.credentialId}</p>}
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
@@ -296,7 +276,7 @@ export default function CertificationsManager() {
       <ImageCropModal
         isOpen={cropModalOpen}
         imageFile={selectedImageFile}
-        initialAspectRatio="1:1"
+        initialAspectRatio="4:3"
         initialFitMode="contain"
         title="Crop & Fit Badge / Certificate"
         onCropComplete={handleCropComplete}

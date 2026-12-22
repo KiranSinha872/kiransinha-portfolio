@@ -115,14 +115,18 @@ export default function CertificationFormModal({
             </div>
           </div>
 
-          {/* Badge/Certificate Image Upload */}
+          <label className="block text-xs font-medium text-gray-700">
+            Expiry date (optional)
+            <input value={form.expiryDate || ''} onChange={e => onChange({ ...form, expiryDate: e.target.value })}
+              className="mt-1 block w-full rounded border border-gray-300 px-3 py-2" />
+          </label>
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">
               Badge / Certificate Image (Optional)
             </label>
             {form.badgeUrl ? (
-              <div className="flex items-center gap-3 p-2.5 rounded border border-gray-200 bg-gray-50">
-                <div className="relative w-10 h-10 rounded overflow-hidden bg-white border border-gray-200 shrink-0">
+              <div className="flex flex-col items-center gap-3 p-2.5 rounded border border-gray-200 bg-gray-50">
+                <div className="relative w-full h-36 rounded overflow-hidden bg-white border border-gray-200 shrink-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={form.badgeUrl}

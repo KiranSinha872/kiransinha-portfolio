@@ -7,6 +7,7 @@ import type { Project } from '@/types';
 
 interface ProjectAdminCardProps {
   item: Project;
+  onHomepage: boolean;
   isDeleting: boolean;
   onEdit: (item: Project) => void;
   onDelete: (id: string, title: string) => void;
@@ -14,6 +15,7 @@ interface ProjectAdminCardProps {
 
 export default function ProjectAdminCard({
   item,
+  onHomepage,
   isDeleting,
   onEdit,
   onDelete,
@@ -43,7 +45,8 @@ export default function ProjectAdminCard({
       {/* Content */}
       <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
         <div>
-          <h3 className="text-sm font-bold text-gray-900 line-clamp-1">
+          <p className="mb-1 text-xs text-gray-600">{onHomepage ? 'Homepage' : 'All Projects only'} · Order {item.order ?? 0}</p>
+          <h3 className="text-sm font-bold text-gray-900 break-words">
             {item.title}
           </h3>
           {item.tagline && (

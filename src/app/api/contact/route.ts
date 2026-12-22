@@ -109,16 +109,15 @@ export async function POST(request: NextRequest) {
 
     // 4. Server-side database insertion (no direct browser insertion)
     const supabase = await createClient();
-    const { data, error } = await supabase
+    // Visitors may insert messages, but only admins may read them back.
+    const { error } = await supabase
       .from('contact_messages')
       .insert({
         name: validated.name,
         email: validated.email,
         message: validated.message,
         read: false,
-      })
-      .select('id')
-      .single();
+      });
 
     if (error) {
       console.error('Supabase contact insertion error:', error);
@@ -128,11 +127,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true, id: data.id });
+    return NextResponse.json({ success: true });
   } catch (err) {
     console.error('Contact handler uncaught error:', err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
+      { error: 'Unable to send your message. Please try again.' },
       { status: 500 }
     );
   }

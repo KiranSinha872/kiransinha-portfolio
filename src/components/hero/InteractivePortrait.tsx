@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
-import { useReducedMotion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { computeStampAlpha, TRAIL_TOTAL_MS } from '@/lib/utils/trailAlpha';
 
@@ -25,7 +24,6 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
   const colorImgRef = useRef<HTMLImageElement | null>(null);
 
   const [isFocused, setIsFocused] = useState(false);
-  const prefersReduced = useReducedMotion();
 
   // Animation and trail state stored in refs to avoid re-renders
   const animFrameIdRef = useRef<number | null>(null);
@@ -36,6 +34,7 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
 
   // Setup offscreen canvases, radial brush sprite, and color image
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const mask = document.createElement('canvas');
     maskCanvasRef.current = mask;
 
@@ -192,7 +191,7 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
   // Paint spotlight and interpolate between positions for a continuous streak
   const handlePointerStroke = (clientX: number, clientY: number) => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !maskCanvasRef.current) return;
 
     const rect = container.getBoundingClientRect();
     const x = clientX - rect.left;
@@ -291,15 +290,13 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
         </div>
 
         {/* Dynamic Colour Layer: Driven by Canvas Spotlight Trail Mask */}
-        {!prefersReduced ? (
-          <canvas
+        <canvas
             ref={canvasRef}
-            className="absolute inset-0 w-full h-full pointer-events-none object-contain"
-          />
-        ) : (
-          /* Reduced Motion / Keyboard Focus Fallback: Soft Static Centred Reveal */
+            className="absolute inset-0 w-full h-full pointer-events-none object-contain motion-reduce:hidden"
+        />
+        {/* Static reveal for reduced motion. */}
           <div
-            className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ease-out ${
+            className={`motion-safe:hidden absolute inset-0 pointer-events-none transition-opacity duration-500 ease-out ${
               isFocused ? 'opacity-100' : 'opacity-0'
             }`}
             style={{
@@ -315,7 +312,6 @@ export default function InteractivePortrait({ onOpenDevCard }: InteractivePortra
               className="object-contain"
             />
           </div>
-        )}
       </div>
     </div>
   );

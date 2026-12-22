@@ -161,7 +161,7 @@ export default function JourneySection({ education = [] }: JourneySectionProps) 
       <Container className="relative z-10 py-6 lg:py-0">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14 items-start">
           {/* Left column: sticky full-height on desktop, sticky compact header on mobile */}
-          <div className="sticky top-16 z-20 -mx-4 px-4 pt-3 pb-3 bg-[var(--background)]/95 backdrop-blur-sm border-b border-[var(--line)] lg:top-0 lg:mx-0 lg:px-0 lg:py-0 lg:h-[100svh] lg:flex lg:flex-col lg:justify-center lg:bg-transparent lg:backdrop-blur-none lg:border-b-0">
+          <div className="reveal sticky top-16 z-20 -mx-4 px-4 pt-3 pb-3 bg-[var(--background)]/95 backdrop-blur-sm border-b border-[var(--line)] lg:top-0 lg:mx-0 lg:px-0 lg:py-0 lg:h-[100svh] lg:flex lg:flex-col lg:justify-center lg:bg-transparent lg:backdrop-blur-none lg:border-b-0">
             <span className="hidden lg:inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[var(--muted)] font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-[#0B7658]" aria-hidden="true" />
               Academic &amp; Development Journey
@@ -252,7 +252,7 @@ export default function JourneySection({ education = [] }: JourneySectionProps) 
               />
             </div>
 
-            <ol className="list-none m-0 pl-9 lg:pl-11">
+            <ol className="stagger list-none m-0 pl-9 lg:pl-11">
               {entries.map((edu, idx) => {
                 const isActive = idx === safeIdx;
                 const entryRange = dateRange(edu);

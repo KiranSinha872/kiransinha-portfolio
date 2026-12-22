@@ -44,6 +44,10 @@ export default function FlipCalendar() {
   }, []);
 
   const advance = useCallback(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIndex(prev => (prev + 1) % total);
+      return;
+    }
     if (isFlippingRef.current) return;   // ref guard — never stale
     isFlippingRef.current = true;
     setFlipping(true);
@@ -62,12 +66,14 @@ export default function FlipCalendar() {
 
   // Mount: start auto-timer; unmount: cancel everything (Strict Mode safe)
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     autoTimerRef.current = setTimeout(() => advanceRef.current(), TIMING.initialMs);
     return clearTimers;
   }, []);
 
   // Pause on hidden tab, resume on visible — prevents burst of flips on return
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const onVisibility = () => {
       hiddenRef.current = document.hidden;
       if (!document.hidden && !isFlippingRef.current) {

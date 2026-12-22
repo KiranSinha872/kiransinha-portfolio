@@ -9,7 +9,9 @@ import {
   deleteContactMessage,
 } from '@/lib/services/firestore';
 import type { ContactMessage } from '@/lib/services/contact';
+import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { useToast } from '@/components/ui/Toast';
+import { contactLinks, profileNetworks } from '@/lib/utils/contactLinks';
 import type { SocialLink } from '@/types';
 import {
   Mail,
@@ -26,6 +28,7 @@ import {
 
 const COMMON_PLATFORMS = [
   'LinkedIn',
+  'Instagram',
   'GitHub',
   'LeetCode',
   'CodeChef',
@@ -70,9 +73,9 @@ export default function ContactManager() {
           fetchMessages(),
         ]);
         if (profileData) {
-          setEmail(profileData.email || profileData.contactEmail || '');
+          setEmail(profileData.contactEmail || profileData.email || '');
           setPhone(profileData.phone || '');
-          setSocials(profileData.socials || []);
+          setSocials(contactLinks(profileData));
         }
       } catch (err) {
         console.error('Error fetching contact info:', err);
@@ -141,9 +144,13 @@ export default function ContactManager() {
         email: email.trim(),
         contactEmail: email.trim(),
         phone: phone.trim(),
-        socials: socials.filter((s) => s.url.trim() !== ''),
+        ...profileNetworks(socials),
+        // An explicit removal overrides the default for profiles created before Instagram support.
+        socials: socials.some(link => link.platform.toLowerCase() === 'instagram')
+          ? socials : [...socials, { platform: 'Instagram', url: '' }],
       });
-      showToast('success', 'Contact info & social links saved to Firestore!');
+      await revalidatePortfolio();
+      showToast('success', 'Contact details and social links saved.');
     } catch (err) {
       console.error('Save contact info error:', err);
       showToast('error', 'Failed to update contact info.');
@@ -163,9 +170,9 @@ export default function ContactManager() {
   return (
     <div className="space-y-6">
       <div className="border-b border-gray-200 pb-3">
-        <h2 className="text-lg font-bold text-gray-900">Contact Info & Social Links</h2>
+        <h2 className="text-lg font-bold text-gray-900">Let’s Connect</h2>
         <p className="text-xs text-gray-500 mt-0.5">
-          Configure direct communication channels and links to your professional profiles.
+          Edit your email and social links. Messages sent through the form appear in the inbox below.
         </p>
       </div>
 
@@ -207,13 +214,13 @@ export default function ContactManager() {
 
         {/* Social Media Links */}
         <div className="p-4 border border-gray-200 rounded bg-gray-50 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-semibold text-gray-800">
-                Social Profiles & Portals
+                Social profiles
               </h3>
               <p className="text-[11px] text-gray-500">
-                Visible as links on the public contact section and footer.
+                Use your Instagram profile URL to show both your profile and a direct message button.
               </p>
             </div>
             <button
@@ -230,17 +237,18 @@ export default function ContactManager() {
             {socials.map((social, idx) => (
               <div
                 key={idx}
-                className="p-3 border border-gray-200 rounded bg-white flex flex-col sm:flex-row items-center gap-2"
+                className="p-3 border border-gray-200 rounded bg-white flex flex-col lg:flex-row items-center gap-2"
               >
-                <div className="w-full sm:w-36">
+                <div className="w-full lg:w-36">
                   <select
+                    aria-label={`Platform ${idx + 1}`}
                     value={social.platform}
                     onChange={(e) =>
                       handleSocialChange(idx, 'platform', e.target.value)
                     }
                     className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white text-gray-900 focus:outline-none focus:border-gray-500"
                   >
-                    {COMMON_PLATFORMS.map((plat) => (
+                    {Array.from(new Set([...COMMON_PLATFORMS, social.platform])).map((plat) => (
                       <option key={plat} value={plat}>
                         {plat}
                       </option>
@@ -251,23 +259,26 @@ export default function ContactManager() {
                 <div className="flex-1 w-full">
                   <input
                     type="url"
+                    pattern="(https?://|mailto:).+"
                     required
                     value={social.url}
                     onChange={(e) =>
                       handleSocialChange(idx, 'url', e.target.value)
                     }
-                    placeholder="https://linkedin.com/in/..."
+                    aria-label={social.platform + " URL"}
+                    placeholder="https://…"
                     className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white text-gray-900 focus:outline-none focus:border-gray-500 font-mono"
                   />
                 </div>
 
-                <div className="w-full sm:w-32">
+                <div className="w-full lg:w-32">
                   <input
                     type="text"
                     value={social.label || ''}
                     onChange={(e) =>
                       handleSocialChange(idx, 'label', e.target.value)
                     }
+                    aria-label={social.platform + " label"}
                     placeholder="Display label"
                     className="w-full px-2.5 py-1.5 border border-gray-300 rounded text-xs bg-white text-gray-900 focus:outline-none focus:border-gray-500"
                   />

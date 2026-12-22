@@ -1,3 +1,4 @@
+import ScrollReveals from '@/components/motion/ScrollReveals';
 import PublicHeader from '@/components/layout/Header';
 import PublicFooter from '@/components/layout/Footer';
 import { getProfile } from '@/lib/services/firestore';
@@ -16,6 +17,7 @@ export default async function PublicLayout({
       <SmoothScroll>
         <div className="public-site min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] font-sans antialiased transition-colors duration-300">
           <PublicHeader profile={profile} />
+          <ScrollReveals />
           <main className="flex-1">{children}</main>
           <PublicFooter profile={profile} />
         </div>

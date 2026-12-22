@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
 
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
@@ -33,5 +34,5 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     };
   }, []);
 
-  return <>{children}</>;
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

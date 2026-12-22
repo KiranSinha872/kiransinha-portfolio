@@ -143,24 +143,6 @@ export default function SkillFormModal({
             )}
           </div>
 
-          <div>
-            <div className="flex justify-between text-xs font-medium text-gray-700 mb-1">
-              <span>Proficiency</span>
-              <span className="font-mono">{form.proficiency || 80}%</span>
-            </div>
-            <input
-              type="range"
-              min="20"
-              max="100"
-              step="5"
-              value={form.proficiency || 80}
-              onChange={(e) =>
-                onChange({ ...form, proficiency: parseInt(e.target.value) })
-              }
-              className="w-full"
-            />
-          </div>
-
           <div className="flex items-center gap-2 pt-1">
             <input
               id="featured-skill"

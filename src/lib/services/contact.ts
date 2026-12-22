@@ -13,7 +13,7 @@ export interface ContactMessage {
 export async function submitContactMessage(
   data: Omit<ContactMessage, 'id' | 'createdAt'>,
   turnstileToken?: string
-): Promise<string> {
+): Promise<void> {
   const response = await fetch('/api/contact', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -21,11 +21,9 @@ export async function submitContactMessage(
   });
 
   const resJson = await response.json();
-  if (!response.ok) {
+  if (!response.ok || resJson.success !== true) {
     throw new Error(resJson.error || 'Failed to submit contact message.');
   }
-
-  return resJson.id || 'success';
 }
 
 export async function getContactMessages(): Promise<ContactMessage[]> {
