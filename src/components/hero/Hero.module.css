@@ -1,0 +1,147 @@
+.navbar { background: var(--background); }
+.navInner { width: 85%; max-width: 92rem; padding-inline: 0; }
+.hero {
+  --beam-strength: .33;
+  --beam-filter: grayscale(1) brightness(.45);
+  --rim: rgb(73 73 73 / .34);
+  --pill: #f7f1e6;
+  --cta: #007b50;
+  --cta-ink: white;
+  color: var(--foreground);
+  background: var(--background);
+}
+:global(html[data-mode="dark"]) .navbar,
+:global(html[data-mode="dark"]) .hero { background: #020403; }
+:global(html[data-mode="dark"]) .hero {
+  --beam-strength: .52;
+  --beam-filter: none;
+  --rim: rgb(96 215 155 / .40);
+  --cta: #00d782;
+  --cta-ink: #04130c;
+  color: #f4f0e7;
+}
+.scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: max(580px, calc(100svh - 72px));
+  display: flex;
+  align-items: center;
+  padding: 64px max(7.6vw, calc((100vw - 92rem) / 2));
+}
+.beam {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 9%;
+  top: calc(100% - 22px);
+  width: 113%;
+  height: clamp(140px, 16vw, 260px);
+  transform: rotate(-32deg);
+  transform-origin: 0 50%;
+  opacity: var(--beam-strength);
+  filter: var(--beam-filter);
+  mask-image: linear-gradient(90deg, transparent, #0003 17%, #000 46%, #000 64%, transparent 98%);
+}
+.beam span, .beam span::after {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: radial-gradient(ellipse at center, rgb(0 227 118 / .34), rgb(0 132 79 / .18) 26%, transparent 72%);
+}
+.beam span::after {
+  content: '';
+  background: radial-gradient(ellipse 48% 1.05% at center, #82ffad, #02dd7b 46%, transparent 94%),
+              radial-gradient(ellipse 49% 9% at center, rgb(0 254 129 / .59), transparent 92%);
+}
+.copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; }
+.copy h1 { font-size: clamp(62px, 7.15vw, 112px); line-height: 1.06; letter-spacing: -.045em; font-weight: 750; }
+.role {
+  margin-top: clamp(22px, 2.4vw, 36px);
+  padding: .32em .85em;
+  border-radius: 999px;
+  color: #181a16;
+  background: var(--pill);
+  box-shadow: inset 0 0 0 1px rgb(40 46 36 / .09);
+  font-size: clamp(18px, 1.55vw, 25px);
+  font-weight: 700;
+}
+.intro { margin-top: 22px; font-size: clamp(19px, 1.8vw, 29px); line-height: 1.4; }
+.actions, .links { display: flex; align-items: center; flex-wrap: wrap; gap: clamp(12px, 1.6vw, 24px); }
+.actions { margin-top: clamp(28px, 3vw, 44px); }
+.actions a {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6em;
+  padding: .62em 1.48em; min-height: 46px; border-radius: 999px;
+  font-size: clamp(17px, 1.55vw, 25px); line-height: 1.32; text-decoration: none;
+}
+.primary { color: var(--cta-ink); background: var(--cta); border: 1px solid transparent; font-weight: 700; }
+.primary svg { width: 1.25em; height: 1.25em; transition: transform 200ms ease; }
+.primary:hover svg { transform: translateX(3px); }
+.secondary { border: 1px solid color-mix(in srgb, currentColor 56%, transparent); }
+.secondary:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.links { margin-top: clamp(16px, 1.7vw, 27px); gap: clamp(24px, 3.1vw, 48px); }
+.links :is(button,a) { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: clamp(16px, 1.36vw, 21px); }
+.links :is(button,a):hover { text-decoration: underline; text-underline-offset: .25em; }
+.copy :is(button,a):focus-visible { outline: 2px solid var(--cta); outline-offset: 4px; }
+.availability { display: flex; align-items: center; gap: 12px; margin-top: clamp(16px, 1.8vw, 30px); font-size: clamp(15px, 1.36vw, 21px); }
+.availability span { width: .58em; height: .58em; border-radius: 50%; background: var(--cta); }
+.portrait { position: absolute; top: 14px; right: 7.1%; bottom: 0; width: 35%; pointer-events: none; }
+.portrait img {
+  width: 100%; height: 100%; object-fit: contain; object-position: right bottom;
+  filter: grayscale(1);
+}
+.rim {
+  position: absolute; inset: 0; pointer-events: none;
+  container-type: size;
+  transform: translateX(3px);
+  filter: blur(3px);
+}
+.rim::before {
+  content: '';
+  position: absolute; right: 0; bottom: 0;
+  /* Match the original cutout's contain size and bottom-right alignment. */
+  width: min(100cqw, calc(100cqh * 515 / 1024));
+  aspect-ratio: 515 / 1024;
+  background: var(--rim);
+  mask-image: url('/images/my-photo.png'),
+              linear-gradient(to right, transparent 33%, black 51%),
+              linear-gradient(to bottom, transparent 2%, black 12%, black 55%, transparent 87%);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
+@keyframes drawBeam { from { opacity: 0; transform: scaleX(.08); } }
+@keyframes enterPortrait { from { opacity: 0; transform: translateX(36px); } }
+@keyframes enterCopy { from { opacity: 0; transform: translateY(15px); } }
+@keyframes glow { 50% { opacity: .82; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero[data-ready="true"] .beam span { animation: drawBeam 620ms var(--e-soft) backwards; }
+  .hero[data-ready="true"] .beam span::after { animation: glow 5s 1.2s ease-in-out infinite; }
+  .hero[data-ready="true"] .portrait { animation: enterPortrait 560ms 230ms var(--e-soft) backwards; }
+  .hero[data-ready="true"] .copy > * { animation: enterCopy 430ms var(--e-soft) var(--delay, 510ms) backwards; }
+  .copy > :nth-child(2) { --delay: 575ms; }
+  .copy > :nth-child(3) { --delay: 640ms; }
+  .copy > :nth-child(4) { --delay: 705ms; }
+  .copy > :nth-child(5) { --delay: 770ms; }
+  .copy > :nth-child(6) { --delay: 835ms; }
+}
+@media (min-width: 901px) {
+  .copy { transform: translateY(14px); }
+}
+@media (max-width: 767px), (max-width: 900px) and (orientation: portrait) {
+  .navInner { width: 89%; }
+  .scene { display: flex; flex-direction: column; align-items: stretch; min-height: calc(100svh - 64px); padding: 52px 6% 0; }
+  .copy h1 { font-size: clamp(46px, 10.8vw, 72px); }
+  .role { margin-top: 15px; font-size: 17px; }
+  .intro { margin-top: 14px; font-size: clamp(16px, 4.3vw, 21px); }
+  .actions { margin-top: 22px; gap: 10px; }
+  .actions a { font-size: 16px; padding: .65em 1.12em; }
+  .links { margin-top: 5px; }
+  .availability { margin-top: 3px; font-size: 15px; }
+  .portrait { position: relative; inset: auto; align-self: flex-end; width: 82%; height: clamp(285px, 44svh, 510px); margin-top: 16px; flex-grow: 1; }
+  .portrait img { position: absolute; inset: 0; }
+  .beam { left: -26%; top: 83%; width: 165%; transform: rotate(-38deg); }
+}
+@media (max-width: 359px) {
+  .actions a { font-size: 15px; padding-inline: .9em; }
+}
