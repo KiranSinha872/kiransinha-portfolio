@@ -3,6 +3,7 @@
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { sectionLinks } from '@/lib/utils/sectionLinks';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, X, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import styles from '@/components/hero/Hero.module.css';
@@ -25,6 +26,28 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const { mode, toggleMode } = useTheme();
+  const pathname = usePathname();
+  const [overHero, setOverHero] = useState(true);
+
+  useEffect(() => {
+    const hero = document.getElementById('home');
+    if (!hero) return;
+    const phone = window.matchMedia('(max-width: 767px)');
+    // Section links leave 80px above their target for the sticky header.
+    const observer = new IntersectionObserver(([entry]) => setOverHero(entry.isIntersecting), {
+      rootMargin: '-81px 0px 0px',
+    });
+    const sync = () => {
+      if (phone.matches) observer.observe(hero);
+      else observer.disconnect();
+    };
+    sync();
+    phone.addEventListener('change', sync);
+    return () => {
+      observer.disconnect();
+      phone.removeEventListener('change', sync);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,7 +61,7 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
   }, []);
 
   return (
-    <header className={`${styles.navbar} sticky top-0 z-40`}>
+    <header data-hero={pathname === '/' && overHero} className={`${styles.navbar} sticky top-0 z-40`}>
       <div className={`shell ${styles.navInner} h-16 sm:h-18 flex items-center justify-between gap-3`}>
         <div className="flex items-center justify-center shrink-0">
           <Link
@@ -112,7 +135,7 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
 
       {/* Mobile Animated Overlay Menu */}
       {isOpen && (
-        <div className="lg:hidden border-t border-[var(--line)] bg-[var(--background)] max-h-[80dvh] overflow-y-auto px-6 py-6 transition-colors duration-250">
+        <div className={`${styles.phoneMenu} lg:hidden border-t border-[var(--line)] bg-[var(--background)] max-h-[80dvh] overflow-y-auto px-6 py-6 transition-colors duration-250`}>
           <nav className="flex flex-col gap-3">
             {navLinks.map((link) => (
               <a
@@ -124,6 +147,13 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
                 {link.name}
               </a>
             ))}
+            <button type="button" className={styles.phoneOnly} onClick={() => {
+              toggleMode();
+              setIsOpen(false);
+            }}>
+              {mode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              Switch to {mode === 'dark' ? 'light' : 'dark'} mode
+            </button>
           </nav>
         </div>
       )}

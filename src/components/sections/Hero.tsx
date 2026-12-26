@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, FileText, Mouse } from 'lucide-react';
 import PublicResumeModal from '@/components/ui/PublicResumeModal';
 import PullCord from '@/components/hero/PullCord';
 import IntroLoader from '@/components/hero/IntroLoader';
@@ -14,6 +14,7 @@ export default function PublicHero({ profile }: { profile?: Profile | null }) {
   const [ready, setReady] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(false);
   const finishIntro = useCallback(() => setReady(true), []);
+  const github = profile?.githubUrl || 'https://github.com/KiranSinha872';
   const linkedin = profile?.linkedinUrl || 'https://www.linkedin.com/in/kiran-sinha-555510377/';
 
   return (
@@ -31,10 +32,16 @@ export default function PublicHero({ profile }: { profile?: Profile | null }) {
             <Link className={styles.secondary} href="/#projects">See my work</Link>
           </div>
           <div className={styles.links}>
-            {profile?.resumeUrl && <button type="button" onClick={() => setResumeOpen(true)}>Resume</button>}
+            {profile?.resumeUrl && <button type="button" onClick={() => setResumeOpen(true)}>
+              <FileText className="hidden" size={16} aria-hidden="true" />Resume
+            </button>}
             <a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a className={styles.phoneOnly} href={github} target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
           <p className={styles.availability}><span />Available for internships</p>
+          <Link className={`${styles.phoneOnly} ${styles.explore}`} href="/#about">
+            <Mouse aria-hidden="true" />Scroll to explore
+          </Link>
         </div>
         <div className={styles.portrait}>
           <span className={styles.rim} aria-hidden="true" />
