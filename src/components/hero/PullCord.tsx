@@ -111,9 +111,8 @@ export default function PullCord() {
         EXT_MAX = 62;
         thick = 3.4;
         knobS = 1.2;
-        const headerRight = document.querySelector('header .shell > div:last-child');
-        const leftEdge = headerRight?.getBoundingClientRect().left;
-        offset = leftEdge ? Math.max(96, vw - leftEdge + 22) : 112;
+        // Keep the cord in the gutter to the right of the menu and portrait.
+        offset = 22;
       } else {
         L = Math.min(82, Math.max(52, vh * 0.095));
         EXT_MAX = 36;

@@ -128,7 +128,32 @@
 @media (min-width: 901px) {
   .copy { transform: translateY(14px); }
 }
-@media (max-width: 767px), (max-width: 900px) and (orientation: portrait) {
+@media (768px <= width < 1024px) {
+  .navInner { width: 89%; }
+  .scene {
+    min-height: clamp(580px, 100svh - 72px, 720px);
+    padding: 32px 5.5vw 0;
+    gap: 2vw;
+  }
+  .copy { flex: 1; min-width: 0; padding-bottom: 5vw; transform: none; }
+  .copy h1 { font-size: clamp(48px, 6.6vw, 68px); }
+  .role { font-size: clamp(18px, 2.34vw, 24px); margin-top: 2.4vw; }
+  .intro { font-size: clamp(17px, 2.1vw, 20px); margin-top: 2vw; }
+  .actions { gap: 1.5vw; margin-top: 3.5vw; }
+  .actions a { padding-inline: 2vw; }
+  .links, .availability { margin-top: 1.75vw; }
+  /* Let the portrait reserve its column and set a floor for the hero height. */
+  .portrait {
+    position: relative;
+    inset: auto;
+    align-self: flex-end;
+    flex: none;
+    width: clamp(268px, 33vw, 328px);
+    aspect-ratio: 515 / 1024;
+  }
+  .portrait img { position: absolute; inset: 0; }
+}
+@media (max-width: 767px) {
   .navInner { width: 89%; }
   .scene { display: flex; flex-direction: column; align-items: stretch; min-height: calc(100svh - 64px); padding: 52px 6% 0; }
   .copy h1 { font-size: clamp(46px, 10.8vw, 72px); }
