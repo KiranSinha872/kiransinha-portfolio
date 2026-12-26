@@ -7,6 +7,7 @@ import {
   updateProject,
   deleteProject,
 } from '@/lib/services/firestore';
+import { uploadMonitor, removeMonitor } from '@/lib/services/projectMedia';
 import { uploadFileToStorage } from '@/lib/services/storage';
 import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { useToast } from '@/components/ui/Toast';
@@ -28,6 +29,9 @@ export default function ProjectsManager() {
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [mediaError, setMediaError] = useState('');
   const [tagInput, setTagInput] = useState('');
 
   const [form, setForm] = useState<Omit<Project, 'id'>>({
@@ -77,6 +81,8 @@ export default function ProjectsManager() {
       order: list.length + 1,
     });
     setTagInput('');
+    setMediaFile(null);
+    setMediaError('');
     setModalOpen(true);
   };
 
@@ -87,6 +93,7 @@ export default function ProjectsManager() {
       slug: item.slug,
       tagline: item.tagline || '',
       description: item.description,
+      monitorPath: item.monitorPath,
       thumbnailUrl: item.thumbnailUrl || '',
       tags: item.tags || [],
       liveUrl: item.liveUrl || '',
@@ -95,6 +102,8 @@ export default function ProjectsManager() {
       order: item.order ?? 1,
     });
     setTagInput('');
+    setMediaFile(null);
+    setMediaError('');
     setModalOpen(true);
   };
 
@@ -145,6 +154,7 @@ export default function ProjectsManager() {
     setCropModalOpen(false);
     setSelectedImageFile(null);
 
+    const previousThumbnail = form.thumbnailUrl;
     setForm((prev) => ({ ...prev, thumbnailUrl: previewUrl }));
 
     try {
@@ -153,10 +163,20 @@ export default function ProjectsManager() {
       setForm((prev) => ({ ...prev, thumbnailUrl: downloadUrl }));
       showToast('success', 'Screenshot cropped and uploaded successfully!');
     } catch (err) {
+      setForm((prev) => ({ ...prev, thumbnailUrl: previousThumbnail }));
       console.error('Project image upload error:', err);
       showToast('error', 'Failed to upload cropped project image.');
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const cleanUpMedia = async (path?: string | null) => {
+    if (!path) return;
+    try {
+      await removeMonitor(path);
+    } catch {
+      showToast('error', 'Could not remove unused media. Check project storage.');
     }
   };
 
@@ -168,20 +188,30 @@ export default function ProjectsManager() {
     }
 
     setSubmitting(true);
+    setMediaError('');
+    const previous = list.find(p => p.id === editingId)?.monitorPath;
+    let uploaded: string | undefined;
     try {
-      if (editingId) {
-        await updateProject(editingId, form);
-        showToast('success', 'Project updated successfully.');
-      } else {
-        await addProject(form);
-        showToast('success', 'Project created successfully.');
+      if (mediaFile) {
+        setProgress(0);
+        uploaded = await uploadMonitor(mediaFile, setProgress);
       }
+      const next = uploaded ? { ...form, monitorPath: uploaded } : form;
+      if (editingId) await updateProject(editingId, next);
+      else await addProject(next);
+      uploaded = undefined; // From here the saved project owns this file.
+      showToast('success', editingId ? 'Project updated successfully.' : 'Project created successfully.');
       setModalOpen(false);
+      setMediaFile(null);
+      if (previous !== next.monitorPath) await cleanUpMedia(previous);
       await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
-      console.error('Submit project error:', err);
-      showToast('error', 'Failed to save project.');
+      await cleanUpMedia(uploaded);
+      const message = err instanceof Error ? err.message : 'Failed to save project.';
+      setMediaError(message);
+      showToast('error', message);
     } finally {
+      setProgress(null);
       setSubmitting(false);
     }
   };
@@ -191,6 +221,7 @@ export default function ProjectsManager() {
     setDeletingId(id);
     try {
       await deleteProject(id);
+      await cleanUpMedia(list.find(p => p.id === id)?.monitorPath);
       showToast('success', `Deleted project "${title}".`);
       await Promise.all([loadData(), revalidatePortfolio()]);
     } catch (err) {
@@ -259,7 +290,11 @@ export default function ProjectsManager() {
         tagInput={tagInput}
         submitting={submitting}
         uploadingImage={uploadingImage}
-        onClose={() => setModalOpen(false)}
+        mediaFile={mediaFile}
+        progress={progress}
+        mediaError={mediaError}
+        onMediaChange={(file, error) => { setMediaFile(file); setMediaError(error); }}
+        onClose={() => { if (!submitting) setModalOpen(false); }}
         onChange={setForm}
         onTitleChange={handleTitleChange}
         onTagInputChange={setTagInput}

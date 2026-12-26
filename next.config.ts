@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
+const storageOrigin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://sfttdefeuzstwvdszhql.supabase.co').origin;
 const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  img-src 'self' blob: data: https://sfttdefeuzstwvdszhql.supabase.co https://*.supabase.co https://avatars.githubusercontent.com;
+  img-src 'self' ${storageOrigin} blob: data: https://sfttdefeuzstwvdszhql.supabase.co https://*.supabase.co https://avatars.githubusercontent.com;
   font-src 'self' data: https://fonts.gstatic.com;
-  media-src 'self' blob:;
-  connect-src 'self' https://challenges.cloudflare.com https://sfttdefeuzstwvdszhql.supabase.co wss://sfttdefeuzstwvdszhql.supabase.co https://*.supabase.co wss://*.supabase.co;
+  media-src 'self' blob: ${storageOrigin};
+  connect-src 'self' ${storageOrigin} ${storageOrigin.replace(/^http/, 'ws')} https://challenges.cloudflare.com https://sfttdefeuzstwvdszhql.supabase.co wss://sfttdefeuzstwvdszhql.supabase.co https://*.supabase.co wss://*.supabase.co;
   frame-src https://challenges.cloudflare.com;
   object-src 'none';
   base-uri 'self';

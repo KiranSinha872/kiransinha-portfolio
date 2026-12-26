@@ -2,25 +2,29 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { Code2 } from 'lucide-react';
+import { Code2, Play } from 'lucide-react';
 import type { Project } from '@/types';
 
 interface ProjectCardProps {
   project: Project;
   index: number;
   showDescription?: boolean;
+  onPlay?: () => void;
 }
 
 export default function ProjectCard({
   project,
   index,
   showDescription = false,
+  onPlay,
 }: ProjectCardProps) {
   const formattedNumber = String(index + 1).padStart(2, '0');
   const tags = Array.isArray(project.tags) ? project.tags : [];
   const primaryUrl = project.liveUrl || project.repoUrl || '';
-  const TileWrapper = primaryUrl ? 'a' : 'div';
-  const tileProps = primaryUrl
+  const TileWrapper = onPlay ? 'button' : primaryUrl ? 'a' : 'div';
+  const tileProps = onPlay
+    ? { onClick: onPlay, 'aria-label': `Play ${project.title} video`, 'aria-haspopup': 'dialog' as const }
+    : primaryUrl
     ? {
         href: primaryUrl,
         target: '_blank',
@@ -78,13 +82,18 @@ export default function ProjectCard({
             </span>
           </div>
         )}
+        {onPlay && (
+          <span className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-black/80 px-4 py-2 text-xs font-semibold text-white">
+            <Play size={14} fill="currentColor" /> Watch video
+          </span>
+        )}
       </TileWrapper>
 
       {/* d. Below the tile: Detailed description & tech stack if showDescription is true */}
       {showDescription ? (
         <div className="mt-4 flex flex-col flex-1 justify-between">
           {project.description && (
-            <p className="text-xs sm:text-sm text-[var(--accent)] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--accent)] leading-relaxed whitespace-pre-line">
               {project.description}
             </p>
           )}

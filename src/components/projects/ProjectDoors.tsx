@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,6 +8,7 @@ import { homepageLimit, rankProjects } from '@/lib/utils/projectSelection';
 import { ArrowRight, Code2 } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import type { Project } from '@/types';
+import type { MonitorHandle } from './ProjectMonitor';
 import ProjectOverviewModal from './ProjectOverviewModal';
 import {
   DOORS_MOTION,
@@ -84,13 +85,15 @@ const DOOR_THEMES = [
   { door: '#3d3422', glow: '220, 190, 80' },
 ];
 
-export default function ProjectDoors({ projects }: ProjectDoorsProps) {
-  const displayProjects = useMemo(
-    () => rankProjects(projects).slice(0, homepageLimit),
-    [projects]
-  );
+const emptySubscribe = () => () => {};
 
-  const shouldReduceMotion = useReducedMotion() ?? false;
+export default function ProjectDoors({ projects }: ProjectDoorsProps) {
+  const monitor = useRef<MonitorHandle>(null);
+  const ranked = useMemo(() => rankProjects(projects), [projects]);
+  const displayProjects = useMemo(() => ranked.slice(0, homepageLimit), [ranked]);
+
+  const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const shouldReduceMotion = useReducedMotion() === true && hydrated;
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pressedIdx, setPressedIdx] = useState<number | null>(null);
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
@@ -186,6 +189,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
 
   // Reset everything cleanly (used on unmount or ESC mid-animation)
   const abortSequenceToIdle = useCallback(() => {
+    monitor.current?.stop();
     clearTimers();
     clearCamera();
     setVeilVisible(false);
@@ -234,6 +238,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
     (project: Project, idx: number) => {
       if (phaseRef.current !== 'idle') return;
 
+      monitor.current?.start(project);
       const refIdx = isMobileScroll ? idx + 100 : idx;
       activeIdxRef.current = idx;
       setActiveIdx(idx);
@@ -314,6 +319,7 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
   // Fade the overview and return the door to its resting angle.
   const handleCloseModal = useCallback(() => {
     if (phaseRef.current !== 'open') return;
+    monitor.current?.stop();
     const idx = activeIdxRef.current;
     const refIdx = idx !== null ? (isMobileScroll ? idx + 100 : idx) : null;
 
@@ -964,14 +970,20 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       </div>
 
       {/* Project Overview Panel Modal */}
-      <ProjectOverviewModal
-        project={selectedProject}
-        projects={displayProjects}
+      {/* Keep the same player connected from the first possible click through every project. */}
+      {hydrated && <ProjectOverviewModal
+        monitor={monitor}
+        project={selectedProject ?? ranked[0]}
+        projects={ranked}
         isOpen={isModalOpen}
         isExiting={isModalExiting}
         onClose={handleCloseModal}
-        onSelectProject={(p) => setSelectedProject(p)}
-      />
+        onSelectProject={(p) => {
+          if (phaseRef.current !== 'open') return;
+          monitor.current?.start(p);
+          setSelectedProject(p);
+        }}
+      />}
     </div>
   );
 }

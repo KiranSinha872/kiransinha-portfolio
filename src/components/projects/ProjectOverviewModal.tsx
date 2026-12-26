@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import Image from 'next/image';
-import { X, ArrowUpRight, ChevronLeft, ChevronRight, Code2 } from 'lucide-react';
+import ProjectMonitor, { type MonitorHandle } from './ProjectMonitor';
+import { X, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { GitHubIcon } from '@/components/ui/PlatformIcons';
 import type { Project } from '@/types';
 
 interface ProjectOverviewModalProps {
-  project: Project | null;
+  project: Project;
+  monitor: React.Ref<MonitorHandle>;
   projects: Project[];
   isOpen: boolean;
   isExiting?: boolean;
@@ -18,6 +19,7 @@ interface ProjectOverviewModalProps {
 
 export default function ProjectOverviewModal({
   project,
+  monitor,
   projects,
   isOpen,
   isExiting = false,
@@ -87,7 +89,13 @@ export default function ProjectOverviewModal({
       }
     }
 
+    return () => { document.body.style.overflow = originalOverflow; };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || isExiting) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.fullscreenElement) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -134,9 +142,8 @@ export default function ProjectOverviewModal({
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
     };
-  }, [isOpen, onClose, handlePrev, handleNext]);
+  }, [isOpen, isExiting, onClose, handlePrev, handleNext]);
 
   // Monitor mouse move tilt calculation
   const handleMonitorMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -151,7 +158,6 @@ export default function ProjectOverviewModal({
     setTilt({ x: 0, y: 0 });
   };
 
-  if (!isOpen || !project) return null;
 
   const tags = Array.isArray(project.tags) ? project.tags : [];
   const hasLiveUrl = Boolean(project.liveUrl);
@@ -159,6 +165,8 @@ export default function ProjectOverviewModal({
 
   return (
     <div
+      inert={!isOpen}
+      style={isOpen ? undefined : { opacity: 0, pointerEvents: 'none' }}
       role="dialog"
       aria-modal="true"
       aria-labelledby={`project-title-${project.id || project.slug}`}
@@ -189,13 +197,13 @@ export default function ProjectOverviewModal({
         tabIndex={-1}
       >
         {/* Top Header Bar */}
-        <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-4 bg-[#141416] border-b border-white/10">
+        <div className="sticky top-0 z-20 flex items-center justify-between px-3 sm:px-6 py-4 bg-[#141416] border-b border-white/10">
           <div className="flex items-center gap-3">
             <span className="font-mono text-xs font-semibold tracking-wider text-[#0B7658] bg-[#0B7658]/15 px-2.5 py-1 rounded-full border border-[#0B7658]/30">
               PROJECT {projectNumber} / {totalCount}
             </span>
             {project.featured && (
-              <span className="text-[11px] font-semibold tracking-wider uppercase bg-amber-400/10 text-amber-300 border border-amber-400/25 px-2 py-0.5 rounded-full">
+              <span className="hidden sm:inline text-[11px] font-semibold tracking-wider uppercase bg-amber-400/10 text-amber-300 border border-amber-400/25 px-2 py-0.5 rounded-full">
                 Featured
               </span>
             )}
@@ -204,7 +212,7 @@ export default function ProjectOverviewModal({
           <div className="flex items-center gap-2">
             {/* Prev / Next buttons */}
             {projects.length > 1 && (
-              <div className="hidden sm:flex items-center gap-1 mr-2 border-r border-white/10 pr-3">
+              <div className="flex items-center gap-1 sm:mr-2 border-r border-white/10 pr-3">
                 <button
                   type="button"
                   onClick={handlePrev}
@@ -269,26 +277,7 @@ export default function ProjectOverviewModal({
 
                     {/* The Screen Display */}
                     <div className="relative w-full aspect-[16/10] bg-[#0A0A0C] rounded-lg overflow-hidden border border-black/80">
-                      {project.thumbnailUrl ? (
-                        <Image
-                          src={project.thumbnailUrl}
-                          alt={`${project.title} live interface preview`}
-                          fill
-                          sizes="(max-width: 1024px) 90vw, 520px"
-                          className="object-cover object-top select-none pointer-events-none"
-                          priority
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-neutral-400 bg-gradient-to-br from-[#121214] to-[#1c1c22]">
-                          <Code2 className="w-12 h-12 text-[#0B7658] mb-3" />
-                          <span className="text-sm font-semibold text-white tracking-wide">
-                            {project.title}
-                          </span>
-                          <span className="text-xs text-neutral-500 mt-1">
-                            Interactive Demo Preview
-                          </span>
-                        </div>
-                      )}
+                      <ProjectMonitor ref={monitor} open={isOpen} project={project} />
 
                       {/* Screen Glare Diagonal Overlay */}
                       <div
@@ -342,7 +331,7 @@ export default function ProjectOverviewModal({
                 {/* What it does / Problem it solves */}
                 <div className="mt-5 space-y-3">
                   {project.description && (
-                    <p className="text-sm text-neutral-300 leading-relaxed">
+                    <p className="text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
                       {project.description}
                     </p>
                   )}

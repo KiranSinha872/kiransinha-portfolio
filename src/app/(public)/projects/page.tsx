@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import Container from '@/components/ui/Container';
-import ProjectCard from '@/components/ui/ProjectCard';
+import ProjectArchive from '@/components/projects/ProjectArchive';
 import { getProfile, getProjectsList } from '@/lib/services/firestore';
 
 export const revalidate = 60;
@@ -72,16 +72,7 @@ export default async function AllProjectsPage() {
 
         {/* Projects Grid */}
         {allProjects.length > 0 ? (
-          <div className="stagger mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {allProjects.map((project, idx) => (
-              <ProjectCard
-                key={project.id || project.slug || idx}
-                project={project}
-                index={idx}
-                showDescription={true}
-              />
-            ))}
-          </div>
+          <ProjectArchive projects={allProjects} />
         ) : (
           <div className="py-24 text-center">
             <p className="text-sm text-[#5B5B5B]">No projects found at this time.</p>

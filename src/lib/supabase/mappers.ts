@@ -53,6 +53,7 @@ export interface ProjectRow {
   description: string;
   long_description?: string | null;
   thumbnail_url?: string | null;
+  monitor_path?: string | null;
   images?: string[] | null;
   tags?: string[] | null;
   live_url?: string | null;
@@ -199,6 +200,7 @@ export function projectRowToModel(row: ProjectRow): Project {
     description: row.description,
     longDescription: row.long_description || undefined,
     thumbnailUrl: row.thumbnail_url || undefined,
+    monitorPath: row.monitor_path,
     images: Array.isArray(row.images) ? row.images : [],
     tags,
     liveUrl: row.live_url || undefined,
@@ -219,6 +221,7 @@ export function projectModelToRow(model: Partial<Project>): Partial<ProjectRow> 
   if (model.tagline !== undefined) row.tagline = model.tagline;
   if (model.description !== undefined) row.description = model.description;
   if (model.longDescription !== undefined) row.long_description = model.longDescription;
+  if (model.monitorPath !== undefined) row.monitor_path = model.monitorPath;
   if (model.thumbnailUrl !== undefined) row.thumbnail_url = model.thumbnailUrl;
   if (model.images !== undefined) row.images = model.images;
   if (model.tags !== undefined) row.tags = model.tags;

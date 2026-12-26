@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { fileError, mediaUrl } from '@/lib/projectMedia';
 import type { Project } from '@/types';
 import { X, Check, Loader2, Upload } from 'lucide-react';
 
@@ -11,6 +12,10 @@ interface ProjectFormModalProps {
   tagInput: string;
   submitting: boolean;
   uploadingImage: boolean;
+  mediaFile: File | null;
+  progress: number | null;
+  mediaError: string;
+  onMediaChange: (file: File | null, error: string) => void;
   onClose: () => void;
   onChange: (form: Omit<Project, 'id'>) => void;
   onTitleChange: (title: string) => void;
@@ -21,6 +26,27 @@ interface ProjectFormModalProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
+function VideoPreview({ file, path, thumbnail }: {
+  file: File | null;
+  path?: string | null;
+  thumbnail?: string;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || !file) return;
+    const url = URL.createObjectURL(file);
+    video.src = url;
+    return () => { video.pause(); URL.revokeObjectURL(url); };
+  }, [file]);
+  return (
+    <video key={file ? 'pending' : path} ref={ref} controls playsInline preload="metadata"
+      aria-label="Project video preview" poster={thumbnail || undefined}
+      src={!file && path ? mediaUrl(path) : undefined}
+      className="aspect-[16/10] w-full max-w-sm rounded-lg bg-black object-contain" />
+  );
+}
+
 export default function ProjectFormModal({
   isOpen,
   editingId,
@@ -28,6 +54,7 @@ export default function ProjectFormModal({
   tagInput,
   submitting,
   uploadingImage,
+  mediaFile, progress, mediaError, onMediaChange,
   onClose,
   onChange,
   onTitleChange,
@@ -195,6 +222,40 @@ export default function ProjectFormModal({
               />
             </div>
           </div>
+
+          <fieldset disabled={submitting} className="space-y-2 rounded-lg border border-gray-200 p-3 text-xs text-gray-700">
+            <legend className="px-1 font-medium">Project video or image (optional)</legend>
+            <p>{mediaFile ? mediaFile.name : form.monitorPath ? (
+              <a className="underline" target="_blank" rel="noopener noreferrer" href={mediaUrl(form.monitorPath)}>
+                View current {form.monitorPath.endsWith('.mp4') ? 'video' : 'image'}
+              </a>
+            ) : 'Uses the project screenshot.'}</p>
+            {(mediaFile ? mediaFile.type === 'video/mp4' : form.monitorPath?.endsWith('.mp4')) && (
+              <VideoPreview file={mediaFile} path={form.monitorPath} thumbnail={form.thumbnailUrl} />
+            )}
+            <p>JPG, PNG or WebP up to 5 MB, or 1280×800 / 1920×1200 MP4 up to 12 MB (aim for 8 MB). Use H.264, AAC and faststart. The thumbnail is the poster. Without one, the first frame is used.</p>
+            <div className="flex items-center gap-3">
+              <input type="file" aria-label="Monitor media" title={form.monitorPath ? "Replace project media" : "Choose project media"} accept="image/jpeg,image/png,image/webp,video/mp4"
+                className="min-w-0 flex-1 file:rounded file:border file:border-gray-300 file:px-2 file:py-1 file:mr-2 file:cursor-pointer"
+                onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const error = fileError(file);
+                  onMediaChange(error ? null : file, error ?? '');
+                  e.target.value = '';
+                }} />
+              {(mediaFile || form.monitorPath) && <button type="button" className="text-red-700 hover:underline"
+                onClick={() => {
+                  if (!mediaFile) onChange({ ...form, monitorPath: null });
+                  onMediaChange(null, '');
+                }}>{mediaFile ? 'Discard file' : 'Remove media'}</button>}
+            </div>
+            {progress !== null && <div role="status">
+              <progress className="w-full" value={progress} max="100" />
+              {progress === 100 ? 'Checking media…' : `Uploading ${progress}%`}
+            </div>}
+            {mediaError && <p role="alert" className="text-red-700">{mediaError}</p>}
+          </fieldset>
 
           {/* Screenshot Upload */}
           <div>

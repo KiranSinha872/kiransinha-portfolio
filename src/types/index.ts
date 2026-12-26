@@ -91,6 +91,7 @@ export interface Project {
   description: string;
   longDescription?: string;
   thumbnailUrl?: string;
+  monitorPath?: string | null;
   images?: string[];
   tags: string[];
   liveUrl?: string;
