@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { useReducedMotion } from 'framer-motion';
 import { computeStampAlpha, TRAIL_TOTAL_MS } from '@/lib/utils/trailAlpha';
+
+const emptySubscribe = () => () => {};
 
 interface Stamp {
   x: number;
@@ -20,7 +22,8 @@ export default function InteractivePortrait() {
   const colorImgRef = useRef<HTMLImageElement | null>(null);
 
   const [isFocused, setIsFocused] = useState(false);
-  const prefersReduced = useReducedMotion();
+  const motionPreference = useReducedMotion();
+  const prefersReduced = useSyncExternalStore(emptySubscribe, () => motionPreference ?? false, () => false);
 
   // Animation and trail state stored in refs to avoid re-renders
   const animFrameIdRef = useRef<number | null>(null);

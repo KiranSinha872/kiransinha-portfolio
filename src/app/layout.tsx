@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Bebas_Neue } from 'next/font/google';
 import { env } from '@/lib/env';
+import IntroLoader from '@/components/hero/IntroLoader';
 import './globals.css';
 
 const bebasNeue = Bebas_Neue({
@@ -123,10 +124,23 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-loading="true"
       className={`${onest.variable} ${bebasNeue.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            if (location.pathname !== '/' || !matchMedia('(scripting: enabled)').matches ||
+                matchMedia('(prefers-reduced-motion: reduce)').matches ||
+                sessionStorage.getItem('portfolio_loader_seen') === 'true') {
+              document.documentElement.dataset.loading = 'false';
+            }
+          } catch { document.documentElement.dataset.loading = 'false'; }
+        ` }} />
+      </head>
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans antialiased selection:bg-[#0B7658]/20 selection:text-[#0B7658]">
+        <IntroLoader />
         {children}
       </body>
     </html>

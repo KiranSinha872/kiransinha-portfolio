@@ -35,6 +35,7 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const isDark = mounted && mode === 'dark';
 
+  const snapshotTime = Date.parse(stats.generatedAt);
   const lc = stats.leetcode;
   const cf = stats.codeforces;
   const cc = stats.codechef;
@@ -132,7 +133,7 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             </div>
 
             <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
-              <span className="truncate">{formatFreshnessLabel(lc.updatedAt, lc.isStale)}</span>
+              <span className="truncate">{formatFreshnessLabel(lc.updatedAt, lc.isStale, snapshotTime)}</span>
               <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
                 <span>View Profile</span>
                 <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
@@ -222,7 +223,7 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             </div>
 
             <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
-              <span className="truncate">{formatFreshnessLabel(cf.updatedAt, cf.isStale)}</span>
+              <span className="truncate">{formatFreshnessLabel(cf.updatedAt, cf.isStale, snapshotTime)}</span>
               <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
                 <span>View Profile</span>
                 <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
@@ -312,7 +313,7 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             </div>
 
             <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
-              <span className="truncate">{formatFreshnessLabel(cc.updatedAt, cc.isStale)}</span>
+              <span className="truncate">{formatFreshnessLabel(cc.updatedAt, cc.isStale, snapshotTime)}</span>
               <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
                 <span>View Profile</span>
                 <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">
@@ -386,7 +387,7 @@ export default function CodingProfilesSection({ profile, stats }: CodingProfiles
             </div>
 
             <div className="mt-5 pt-3 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--muted)]">
-              <span className="truncate">{formatFreshnessLabel(gh.updatedAt, gh.isStale)}</span>
+              <span className="truncate">{formatFreshnessLabel(gh.updatedAt, gh.isStale, snapshotTime)}</span>
               <span className="shrink-0 inline-flex items-center gap-1 group-hover:text-[#0B7658] transition-colors">
                 <span>View Profile</span>
                 <span className="group-hover:translate-x-0.5 transition-transform text-[#0B7658]">

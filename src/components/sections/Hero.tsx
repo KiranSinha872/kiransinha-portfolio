@@ -2,12 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
 import { FileText, ArrowRight } from 'lucide-react';
 import { LinkedInIcon } from '@/components/ui/PlatformIcons';
 import PublicResumeModal from '@/components/ui/PublicResumeModal';
 import PullCord from '@/components/hero/PullCord';
-import IntroLoader from '@/components/hero/IntroLoader';
 import FlipCalendar from '@/components/hero/FlipCalendar';
 import InteractivePortrait from '@/components/hero/InteractivePortrait';
 import type { Profile } from '@/types';
@@ -18,7 +16,6 @@ interface HeroProps {
 
 export default function PublicHero({ profile }: HeroProps) {
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
-  const shouldReduceMotion = useReducedMotion();
 
   // Short bio preview
   const bio =
@@ -45,9 +42,6 @@ export default function PublicHero({ profile }: HeroProps) {
       className="relative bg-[var(--background)] text-[var(--foreground)] border-b border-[var(--line)] overflow-hidden pt-6 sm:pt-10 lg:pt-12 pb-0 transition-colors duration-250"
       aria-label="Introduction"
     >
-      {/* 1. Staggered Intro Loader (Session-based, reduced-motion compliant, hydration-safe) */}
-      <IntroLoader />
-
       {/* 2. Verlet Physics Pull-Cord Lamp */}
       <PullCord />
 
@@ -64,12 +58,7 @@ export default function PublicHero({ profile }: HeroProps) {
             </div>
 
             {/* Headline with Greeting */}
-            <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-3"
-            >
+            <div className="hero-headline space-y-3">
               <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[var(--foreground)] leading-[1.04]">
                 Hi, I&apos;m Kiran.
               </h1>
@@ -83,7 +72,7 @@ export default function PublicHero({ profile }: HeroProps) {
               <div className="pt-0.5 pb-1">
                 <FlipCalendar />
               </div>
-            </motion.div>
+            </div>
 
             {/* Bio Paragraph */}
             <p className="mt-4 sm:mt-6 text-base sm:text-lg text-[var(--foreground)]/80 max-w-[440px] leading-relaxed font-normal">
@@ -166,7 +155,7 @@ export default function PublicHero({ profile }: HeroProps) {
 
           <div>
             <Link
-              href="#about"
+              href="#education"
               className="group inline-flex items-center gap-1.5 hover:text-[#0B7658] text-[var(--foreground)] transition-colors"
             >
               <span>Scroll to explore</span>

@@ -62,15 +62,22 @@ export default function FlipCalendar() {
 
   // Mount: start auto-timer; unmount: cancel everything (Strict Mode safe)
   useEffect(() => {
-    autoTimerRef.current = setTimeout(() => advanceRef.current(), TIMING.initialMs);
-    return clearTimers;
+    const start = () => {
+      autoTimerRef.current = setTimeout(() => advanceRef.current(), TIMING.initialMs);
+    };
+    if (document.documentElement.dataset.loading === 'false') start();
+    else document.addEventListener('intro-complete', start, { once: true });
+    return () => {
+      document.removeEventListener('intro-complete', start);
+      clearTimers();
+    };
   }, []);
 
   // Pause on hidden tab, resume on visible — prevents burst of flips on return
   useEffect(() => {
     const onVisibility = () => {
       hiddenRef.current = document.hidden;
-      if (!document.hidden && !isFlippingRef.current) {
+      if (!document.hidden && !isFlippingRef.current && document.documentElement.dataset.loading === 'false') {
         // resume: schedule next advance from now (no burst)
         clearTimers();
         scheduleNext();

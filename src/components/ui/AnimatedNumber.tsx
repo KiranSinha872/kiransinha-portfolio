@@ -64,8 +64,11 @@ export default function AnimatedNumber({ value, className }: AnimatedNumberProps
       { threshold: 0.2 }
     );
 
-    observer.observe(el);
+    const observe = () => observer.observe(el);
+    if (document.documentElement.dataset.loading === 'false') observe();
+    else document.addEventListener('intro-complete', observe, { once: true });
     return () => {
+      document.removeEventListener('intro-complete', observe);
       observer.disconnect();
       cancelAnimationFrame(rafId);
     };

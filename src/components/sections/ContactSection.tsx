@@ -363,12 +363,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 <form onSubmit={handleSubmit} noValidate>
                   {/* Step 1: Opportunity Scope */}
                   {currentStep === 1 && (
-                    <motion.div
-                      initial={{ opacity: 0, x: 12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -12 }}
-                      className="space-y-4"
-                    >
+                    <div className="contact-step-enter space-y-4">
                       <h3 className="text-lg font-bold text-[var(--foreground)]">
                         What kind of opportunity are we discussing?
                       </h3>
@@ -389,7 +384,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                           </button>
                         ))}
                       </div>
-                    </motion.div>
+                    </div>
                   )}
 
                   {/* Step 2: Timeline */}

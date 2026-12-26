@@ -1,7 +1,7 @@
 export function formatFreshnessLabel(
   updatedAt: string | null,
   isStale: boolean,
-  nowMs: number = Date.now()
+  nowMs: number
 ): string {
   if (!updatedAt) return 'Snapshot unavailable';
 
@@ -10,6 +10,7 @@ export function formatFreshnessLabel(
 
   if (isStale) {
     const formatted = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'UTC',
       month: 'short',
       day: 'numeric',
       year: 'numeric',

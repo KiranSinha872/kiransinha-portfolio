@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useSyncExternalStore } from 'react';
+import React, { useState, useEffect } from 'react';
 
 const DISCIPLINES = [
   { text: 'Kiran Sinha', bg: '#1F1C1C', color: '#E8E4E0', dir: 1 },
@@ -11,79 +11,56 @@ const DISCIPLINES = [
   { text: 'Problem Solver', bg: '#C4B0B0', color: '#1A1818', dir: -1 },
 ];
 
-const emptySubscribe = () => () => {};
-
-export default function IntroLoader({ onComplete }: { onComplete?: () => void }) {
-  // useSyncExternalStore guarantees identical server/client initial render (null) to prevent hydration mismatches
-  const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+export default function IntroLoader() {
   const [progress, setProgress] = useState(0);
-  const [isExiting, setIsExiting] = useState(false);
   const [isDone, setIsDone] = useState(false);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.body.classList.add('ready');
-      onComplete?.();
-      return;
-    }
-
-    try {
-      if (sessionStorage.getItem('portfolio_loader_seen') === 'true') {
-        document.body.classList.add('ready');
-        onComplete?.();
-        return;
-      }
-      sessionStorage.setItem('portfolio_loader_seen', 'true');
-    } catch {
-      document.body.classList.add('ready');
-      onComplete?.();
-      return;
-    }
-
-    const startTime = performance.now();
-    const duration = 1500; // 1.5 seconds
+    const root = document.documentElement;
+    const start = performance.now();
+    let hold: number;
 
     const frame = (now: number) => {
-      const elapsed = now - startTime;
-      const pct = Math.min(100, Math.round((elapsed / duration) * 100));
-      setProgress(pct);
+      if (root.dataset.loading === 'false') {
+        setIsDone(true);
+        return;
+      }
 
+      const pct = Math.min(100, Math.round(((now - start) / 1500) * 100));
+      setProgress(pct);
       if (pct < 100) {
-        requestAnimationFrame(frame);
+        raf = requestAnimationFrame(frame);
       } else {
-        setTimeout(() => {
-          setIsExiting(true);
-          document.body.classList.add('ready');
-          setTimeout(() => {
-            setIsDone(true);
-            onComplete?.();
-          }, 850);
-        }, 150);
+        hold = window.setTimeout(() => { root.dataset.loading = 'exiting'; }, 150);
       }
     };
 
-    const animId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(animId);
-  }, [onComplete]);
+    let raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(hold);
+    };
+  }, []);
 
-  // Render null during SSR and after completion
-  if (!isMounted || isDone) return null;
-
-  // Skip rendering if already visited in this session
-  if (typeof window !== 'undefined') {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  function finish() {
+    document.documentElement.dataset.loading = 'false';
     try {
-      if (sessionStorage.getItem('portfolio_loader_seen') === 'true' && progress === 0 && !isExiting) {
-        return null;
-      }
-    } catch {}
+      sessionStorage.setItem('portfolio_loader_seen', 'true');
+    } catch { /* Storage can be unavailable in private browsing. */ }
+    document.dispatchEvent(new Event('intro-complete'));
+    setIsDone(true);
   }
+
+  if (isDone) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-100 overflow-hidden pointer-events-none transition-transform duration-850 ease-[cubic-bezier(0.76,0,0.24,1)] ${
-        isExiting ? '-translate-y-full' : 'translate-y-0'
-      }`}
+      id="intro-loader"
+      data-lenis-prevent=""
+      className="fixed inset-0 z-[9999] overflow-hidden bg-[#0D0C0C]"
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) finish();
+      }}
       aria-hidden="true"
     >
       {/* Background Radial Atmosphere */}

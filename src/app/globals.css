@@ -123,6 +123,68 @@ body {
   outline-offset: 2px;
 }
 
+html:has(#home) {
+  scrollbar-gutter: stable;
+}
+
+#intro-loader {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  html:not([data-loading="false"]) #intro-loader {
+    display: block;
+  }
+
+  html:not([data-loading="false"]),
+  html:not([data-loading="false"]) body {
+    overflow: hidden;
+  }
+
+  html[data-loading="true"],
+  html[data-loading="true"] body {
+    background-color: #0D0C0C;
+  }
+
+  html[data-loading="true"] .public-site {
+    visibility: hidden;
+  }
+
+  html:not([data-loading="false"]) .public-site {
+    interactivity: inert;
+  }
+
+  html[data-loading="exiting"] #intro-loader {
+    animation: intro-exit 850ms cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+}
+
+@keyframes intro-exit {
+  to { transform: translateY(-100%); }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .hero-headline {
+    animation: hero-enter 650ms var(--e-soft) both;
+  }
+
+  .contact-step-enter {
+    animation: contact-step-enter 300ms ease-out both;
+  }
+
+  html:not([data-loading="false"]) .public-site * {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes contact-step-enter {
+  from { opacity: 0; transform: translateX(12px); }
+}
+
+@keyframes hero-enter {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
 /* Respect user's motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

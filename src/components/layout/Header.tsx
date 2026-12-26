@@ -10,7 +10,6 @@ import type { Profile } from '@/types';
 const emptySubscribe = () => () => {};
 
 const NAV_LINKS = [
-  { name: 'About', href: '/#about' },
   { name: 'Education', href: '/#education' },
   { name: 'Skills', href: '/#skills' },
   { name: 'Profiles', href: '/#profiles' },

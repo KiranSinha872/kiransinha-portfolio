@@ -224,9 +224,12 @@ export default function SkillsSection({ skills: initialSkills }: SkillsSectionPr
       }
     );
 
-    observer.observe(section);
+    const observe = () => observer.observe(section);
+    if (document.documentElement.dataset.loading === 'false') observe();
+    else document.addEventListener('intro-complete', observe, { once: true });
 
     return () => {
+      document.removeEventListener('intro-complete', observe);
       observer.disconnect();
       timelineRef.current?.kill();
       timelineRef.current = null;

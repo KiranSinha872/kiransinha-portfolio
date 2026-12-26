@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Code2 } from 'lucide-react';
@@ -14,6 +14,8 @@ import {
   mobileDwell,
   stepDoorSpring,
 } from '@/lib/config/doorsMotion';
+
+const emptySubscribe = () => () => {};
 
 interface ProjectDoorsProps {
   projects: Project[];
@@ -50,7 +52,8 @@ export default function ProjectDoors({ projects }: ProjectDoorsProps) {
       .slice(0, 6);
   }, [projects]);
 
-  const shouldReduceMotion = useReducedMotion() ?? false;
+  const motionPreference = useReducedMotion();
+  const shouldReduceMotion = useSyncExternalStore(emptySubscribe, () => motionPreference ?? false, () => false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pressedIdx, setPressedIdx] = useState<number | null>(null);
   const [activeIdx, setActiveIdx] = useState<number | null>(null);

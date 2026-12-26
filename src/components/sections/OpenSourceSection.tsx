@@ -24,6 +24,7 @@ function formatPrDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -64,7 +65,7 @@ export default function OpenSourceSection({ profile, stats }: OpenSourceSectionP
               <ExternalLink className="w-3.5 h-3.5 text-[#0B7658]" />
             </a>
             <span className="text-[11px] font-mono text-[var(--muted)]">
-              {formatFreshnessLabel(os.updatedAt, os.isStale)}
+              {formatFreshnessLabel(os.updatedAt, os.isStale, Date.parse(stats.generatedAt))}
             </span>
           </div>
         </div>

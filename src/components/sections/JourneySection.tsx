@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { useReducedMotion } from 'framer-motion';
 import type { Education, Profile } from '@/types';
@@ -11,6 +11,8 @@ import {
   dateRange,
   sortEducationNewestFirst,
 } from '@/lib/utils/educationTimeline';
+
+const emptySubscribe = () => () => {};
 
 interface JourneySectionProps {
   education?: Education[];
@@ -78,7 +80,8 @@ function RollingYear({ year, reduced }: { year: number; reduced: boolean }) {
 }
 
 export default function JourneySection({ education = [] }: JourneySectionProps) {
-  const reduced = useReducedMotion() ?? false;
+  const motionPreference = useReducedMotion();
+  const reduced = useSyncExternalStore(emptySubscribe, () => motionPreference ?? false, () => false);
   const entries = useMemo(() => sortEducationNewestFirst(education), [education]);
   const total = entries.length;
 
