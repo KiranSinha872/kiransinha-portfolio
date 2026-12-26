@@ -20,6 +20,7 @@ const TIMING = {
 export default function FlipCalendar() {
   const total = ROLES.length;
 
+  const [onPhone, setOnPhone] = useState(false);
   const [index, setIndex] = useState(0);
   // isFlipping as a ref so the advance closure never reads stale state
   const isFlippingRef = useRef(false);
@@ -38,6 +39,7 @@ export default function FlipCalendar() {
   };
 
   const scheduleNext = useCallback(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) return;
     autoTimerRef.current = setTimeout(() => {
       if (!hiddenRef.current) advanceRef.current();
     }, TIMING.autoMs);
@@ -62,12 +64,21 @@ export default function FlipCalendar() {
 
   // Mount: start auto-timer; unmount: cancel everything (Strict Mode safe)
   useEffect(() => {
+    // On phones the pill stays on Software Engineer until the visitor taps it.
+    const phone = window.matchMedia('(max-width: 767px)');
     const start = () => {
-      autoTimerRef.current = setTimeout(() => advanceRef.current(), TIMING.initialMs);
+      setOnPhone(phone.matches);
+      clearTimers();
+      isFlippingRef.current = false;
+      setFlipping(false);
+      if (phone.matches) setIndex(0);
+      else autoTimerRef.current = setTimeout(() => advanceRef.current(), TIMING.initialMs);
     };
+    phone.addEventListener('change', start);
     if (document.documentElement.dataset.loading === 'false') start();
     else document.addEventListener('intro-complete', start, { once: true });
     return () => {
+      phone.removeEventListener('change', start);
       document.removeEventListener('intro-complete', start);
       clearTimers();
     };
@@ -88,8 +99,9 @@ export default function FlipCalendar() {
   }, [scheduleNext]);
 
   // Derived display values
-  const currentRole  = ROLES[index];
-  const nextRole     = ROLES[(index + 1) % total];
+  const label = (i: number) => onPhone && i === 0 ? 'Software Engineer' : ROLES[i];
+  const currentRole = label(index);
+  const nextRole = label((index + 1) % total);
   const pad = (n: number) => String(n).padStart(2, '0');
   const currentCount = `${pad(index + 1)} / ${pad(total)}`;
   const nextCount    = `${pad((index + 1) % total + 1)} / ${pad(total)}`;
@@ -97,7 +109,7 @@ export default function FlipCalendar() {
   return (
     <div
       onClick={advance}
-      className="inline-block align-middle cursor-pointer select-none group perspective-[800px]"
+      className="hero-role inline-block align-middle cursor-pointer select-none group perspective-[800px]"
       title="Click to advance to next role"
       role="button"
       tabIndex={0}
@@ -110,7 +122,7 @@ export default function FlipCalendar() {
       aria-label={`Role: ${currentRole} (${currentCount}). Press enter or click to advance.`}
     >
       {/* Paper Card - Tactile ivory paper with crisp dark ink */}
-      <div className="relative inline-flex flex-col rounded-2xl border border-[#D5CFC7] bg-gradient-to-b from-[#FBF9F5] via-[#F4EFE6] to-[#EAE3D8] shadow-[0_6px_18px_rgba(0,0,0,0.12),0_1px_3px_rgba(0,0,0,0.08)] px-5 py-3 sm:px-6 sm:py-3.5 transition-transform duration-300 group-hover:-translate-y-0.5">
+      <div className="role-card relative inline-flex flex-col rounded-2xl border border-[#D5CFC7] bg-gradient-to-b from-[#FBF9F5] via-[#F4EFE6] to-[#EAE3D8] shadow-[0_6px_18px_rgba(0,0,0,0.12),0_1px_3px_rgba(0,0,0,0.08)] px-5 py-3 sm:px-6 sm:py-3.5 transition-transform duration-300 group-hover:-translate-y-0.5">
         {/* Top Wire Spiral Rings */}
         <div className="absolute -top-2.5 inset-x-0 flex items-center justify-around px-4 pointer-events-none" aria-hidden="true">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -122,9 +134,9 @@ export default function FlipCalendar() {
         </div>
 
         {/* Calendar Body */}
-        <div className="flex items-center justify-between gap-6 sm:gap-8 mt-1">
+        <div className="role-body flex items-center justify-between gap-6 sm:gap-8 mt-1">
           {/* Animated Role Text - Large and bold dark ink */}
-          <div className="relative h-8 sm:h-9 overflow-hidden min-w-[240px] sm:min-w-[320px]">
+          <div className="role-label relative h-8 sm:h-9 overflow-hidden min-w-[240px] sm:min-w-[320px]">
             <span
               className={`block text-lg sm:text-2xl font-bold text-[#161616] tracking-tight whitespace-nowrap transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 flipping ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'

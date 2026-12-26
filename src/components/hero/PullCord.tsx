@@ -90,6 +90,7 @@ export default function PullCord() {
     function layout() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      const phone = window.matchMedia('(max-width: 767px)').matches;
       let offset = 36;
 
       if (vw >= 1024) {
@@ -105,7 +106,7 @@ export default function PullCord() {
         } else {
           offset = 24;
         }
-      } else if (vw >= 640) {
+      } else if (!phone) {
         L = Math.min(220, Math.max(160, vh * 0.2));
         EXT_MAX = 62;
         thick = 3.4;
@@ -114,17 +115,15 @@ export default function PullCord() {
         const leftEdge = headerRight?.getBoundingClientRect().left;
         offset = leftEdge ? Math.max(96, vw - leftEdge + 22) : 112;
       } else {
-        L = 70;
-        EXT_MAX = 54;
-        thick = 3.1;
-        knobS = 1.1;
-        const headerRight = document.querySelector('header .shell > div:last-child');
-        const leftEdge = headerRight?.getBoundingClientRect().left;
-        offset = leftEdge ? Math.max(88, vw - leftEdge + 18) : 104;
+        L = Math.min(82, Math.max(52, vh * 0.095));
+        EXT_MAX = 36;
+        thick = 2.7;
+        knobS = 0.9;
+        offset = vw * 0.66;
       }
 
       HIDDEN = EXT_MAX + 18;
-      W = Math.min(vw, 340);
+      W = phone ? vw : Math.min(vw, 340);
       H = Math.round(L + EXT_MAX + 170);
       wrap!.style.height = `${H}px`;
 

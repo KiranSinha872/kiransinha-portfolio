@@ -31,13 +31,33 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
   const { mode, toggleMode } = useTheme();
   const pathname = usePathname();
 
+  const [overHero, setOverHero] = useState(true);
+
+  useEffect(() => {
+    const hero = document.getElementById('home');
+    if (!hero) return;
+    const phone = window.matchMedia('(max-width: 767px)');
+    const observer = new IntersectionObserver(([entry]) => setOverHero(entry.isIntersecting));
+    const sync = () => {
+      if (phone.matches) observer.observe(hero);
+      else observer.disconnect();
+    };
+    sync();
+    phone.addEventListener('change', sync);
+    return () => {
+      observer.disconnect();
+      phone.removeEventListener('change', sync);
+    };
+  }, [pathname]);
+
   const handleHashClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (pathname === '/' && href.startsWith('/#')) {
       const id = href.slice(2);
       const target = document.getElementById(id);
       if (target) {
         e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth' });
+        const reduce = window.matchMedia('(max-width: 767px) and (prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
         window.history.pushState(null, '', href);
         setIsOpen(false);
       }
@@ -78,11 +98,13 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[var(--background)]/90 backdrop-blur-md border-b border-[var(--line)] transition-colors duration-250">
+    <header data-hero={pathname === '/' && overHero} className="sticky top-0 z-40 w-full bg-[var(--background)]/90 backdrop-blur-md border-b border-[var(--line)] transition-colors duration-250">
       <div className="shell h-16 sm:h-18 flex items-center justify-between gap-4">
         
-        {/* Left: Local-time pill (Delhi, IN) - Tagline removed entirely to eliminate any overlap */}
-        <div className="flex items-center shrink-0">
+        <Link href="/#home" className="hidden phone-logo" aria-label="Kiran Sinha home" onClick={() => setIsOpen(false)}>
+          K<span>/</span>S
+        </Link>
+        <div className="phone-omit flex items-center shrink-0">
           <div
             suppressHydrationWarning
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] text-xs text-[var(--foreground)] shrink-0 select-none"
@@ -129,7 +151,7 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
           <button
             type="button"
             onClick={toggleMode}
-            className="p-2 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] hover:bg-[var(--chip-bg-h)] text-[var(--foreground)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658]"
+            className="phone-omit p-2 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] hover:bg-[var(--chip-bg-h)] text-[var(--foreground)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B7658]"
             aria-label={`Switch to ${mounted && mode === 'dark' ? 'light' : 'dark'} mode`}
             title={`Switch to ${mounted && mode === 'dark' ? 'light' : 'dark'} mode`}
           >
@@ -160,8 +182,12 @@ export default function PublicHeader({ profile }: HeaderProps = {}) {
 
       {/* Mobile Animated Overlay Menu */}
       {isOpen && (
-        <div className="lg:hidden border-t border-[var(--line)] bg-[var(--background)] px-6 py-6 transition-colors duration-250">
+        <div className="phone-menu lg:hidden border-t border-[var(--line)] bg-[var(--background)] px-6 py-6 transition-colors duration-250">
           <nav className="flex flex-col gap-3">
+            <button type="button" className="hidden phone-theme" onClick={toggleMode}>
+              {mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              Switch to {mode === 'dark' ? 'light' : 'dark'} mode
+            </button>
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.name}

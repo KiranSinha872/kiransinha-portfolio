@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FileText, ArrowRight } from 'lucide-react';
+import { PROFILE_ACCOUNTS } from '@/config/profiles';
+import { FileText, ArrowRight, Mouse } from 'lucide-react';
 import { LinkedInIcon } from '@/components/ui/PlatformIcons';
 import PublicResumeModal from '@/components/ui/PublicResumeModal';
 import PullCord from '@/components/hero/PullCord';
@@ -32,7 +33,8 @@ export default function PublicHero({ profile }: HeroProps) {
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const reduce = window.matchMedia('(max-width: 767px) and (prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
     }
   };
 
@@ -46,13 +48,13 @@ export default function PublicHero({ profile }: HeroProps) {
       <PullCord />
 
       <div className="shell relative z-10">
-        <div className="flex flex-col lg:flex-row items-end justify-between min-h-[460px] sm:min-h-[540px] lg:min-h-[640px] gap-8 lg:gap-4">
+        <div className="hero-layout flex flex-col lg:flex-row items-end justify-between min-h-[460px] sm:min-h-[540px] lg:min-h-[640px] gap-8 lg:gap-4">
           
           {/* Left Text & Interactive Intro Column */}
-          <div className="w-full lg:w-1/2 flex flex-col items-start pb-8 sm:pb-12 lg:pb-16 z-20">
+          <div className="hero-copy w-full lg:w-1/2 flex flex-col items-start pb-8 sm:pb-12 lg:pb-16 z-20">
             
             {/* Top Eyebrow Tag */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] text-xs text-[var(--muted)] font-medium mb-4 sm:mb-6">
+            <div className="phone-omit inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--line)] bg-[var(--chip-bg)] text-xs text-[var(--muted)] font-medium mb-4 sm:mb-6">
               <span className="w-1.5 h-1.5 rounded-full bg-[#0B7658]" />
               <span>Aspiring Software Engineer</span>
             </div>
@@ -60,11 +62,11 @@ export default function PublicHero({ profile }: HeroProps) {
             {/* Headline with Greeting */}
             <div className="hero-headline space-y-3">
               <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[var(--foreground)] leading-[1.04]">
-                Hi, I&apos;m Kiran.
+                Hi, I&apos;m <span>Kiran.</span>
               </h1>
 
               {/* Grey "I am a" connector line matching the reference */}
-              <p className="text-sm sm:text-base font-semibold uppercase tracking-wider text-[var(--muted)] pt-1">
+              <p className="phone-omit text-sm sm:text-base font-semibold uppercase tracking-wider text-[var(--muted)] pt-1">
                 I am a
               </p>
 
@@ -75,12 +77,14 @@ export default function PublicHero({ profile }: HeroProps) {
             </div>
 
             {/* Bio Paragraph */}
-            <p className="mt-4 sm:mt-6 text-base sm:text-lg text-[var(--foreground)]/80 max-w-[440px] leading-relaxed font-normal">
+            <p className="phone-omit mt-4 sm:mt-6 text-base sm:text-lg text-[var(--foreground)]/80 max-w-[440px] leading-relaxed font-normal">
               {shortBio}
             </p>
 
+            <p className="hidden phone-intro">I turn ideas into<br />working web apps.</p>
+
             {/* Action Buttons */}
-            <div className="mt-7 sm:mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
+            <div className="hero-actions mt-7 sm:mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
               {/* Primary "Get in touch" */}
               <button
                 type="button"
@@ -126,12 +130,20 @@ export default function PublicHero({ profile }: HeroProps) {
                   <span>LinkedIn</span>
                 </a>
               )}
+              <a
+                className="hidden phone-github"
+                href={profile?.githubUrl || PROFILE_ACCOUNTS.github.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub
+              </a>
             </div>
 
           </div>
 
           {/* Right Column: Interactive Cut-Out Portrait with Per-Part Highlighting (Green circle removed) */}
-          <div className="relative w-full lg:w-1/2 flex items-end justify-center lg:justify-end pb-0">
+          <div className="hero-portrait relative w-full lg:w-1/2 flex items-end justify-center lg:justify-end pb-0">
             <InteractivePortrait />
           </div>
 
@@ -139,7 +151,7 @@ export default function PublicHero({ profile }: HeroProps) {
       </div>
 
       {/* Bottom Status Hairline Strip */}
-      <div className="border-t border-[var(--line)] bg-[var(--surface)]/50 text-[var(--muted)] text-xs font-medium py-3.5 transition-colors duration-250">
+      <div className="hero-status border-t border-[var(--line)] bg-[var(--surface)]/50 text-[var(--muted)] text-xs font-medium py-3.5 transition-colors duration-250">
         <div className="shell flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <div className="inline-flex items-center gap-2">
             <span className="relative flex h-2 w-2">
@@ -149,7 +161,7 @@ export default function PublicHero({ profile }: HeroProps) {
             <span className="text-[var(--foreground)] font-semibold">Available for internships</span>
           </div>
 
-          <div className="text-[11px] sm:text-xs">
+          <div className="phone-omit text-[11px] sm:text-xs">
             Based in Delhi, India
           </div>
 
@@ -158,8 +170,9 @@ export default function PublicHero({ profile }: HeroProps) {
               href="#education"
               className="group inline-flex items-center gap-1.5 hover:text-[#0B7658] text-[var(--foreground)] transition-colors"
             >
+              <Mouse className="hidden phone-mouse" aria-hidden="true" />
               <span>Scroll to explore</span>
-              <span className="transform transition-transform group-hover:translate-y-0.5">↓</span>
+              <span className="phone-omit transform transition-transform group-hover:translate-y-0.5">↓</span>
             </Link>
           </div>
         </div>

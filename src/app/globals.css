@@ -203,3 +203,217 @@ img, svg, video {
   -moz-user-select: none;
   -ms-user-select: none;
 }
+
+@media (max-width: 767px) {
+  #home, header[data-hero="true"] {
+    --hero-header: 65px;
+    --header-extra: clamp(0px, 6svh - 32px, 24px);
+    --hero-green: #2ee0ad;
+    --hero-gap: clamp(8px, 5svh - 29px, 20px);
+  }
+
+  :is(#home, header[data-hero="true"]) .phone-omit { display: none; }
+  #home .shell, header[data-hero="true"] .shell {
+    padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
+  }
+
+  header[data-hero="true"] {
+    border-color: transparent;
+    background: var(--background);
+    margin-bottom: calc(-1px - var(--header-extra));
+  }
+
+  header[data-hero="true"] .shell {
+    height: calc(var(--hero-header) + var(--header-extra));
+    padding-top: min(3svh, 20px);
+  }
+  header[data-hero="true"]:has(.phone-menu) { z-index: 50; }
+  header[data-hero="true"] .phone-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    font: 400 clamp(28px, 8.5vw, 36px)/1 var(--font-bebas), sans-serif;
+  }
+
+  .phone-logo span { color: #0B7658; }
+  [data-mode="dark"] .phone-logo span { color: var(--hero-green); }
+  header[data-hero="true"] button[aria-expanded] {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  header[data-hero="true"] button[aria-expanded] svg { width: 32px; height: 32px; }
+
+  header[data-hero="true"] .phone-menu {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - var(--hero-header) - var(--header-extra) - 1px);
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  header[data-hero="true"] .phone-menu :is(a, .phone-theme) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+
+  /* Include the sticky header in the first screen without fixing the content height. */
+  #home {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    margin-top: calc(-1 * var(--hero-header));
+    padding: var(--hero-header) 0 max(var(--hero-gap), env(safe-area-inset-bottom));
+    border: 0;
+  }
+
+  #home #cord { position: absolute; width: 100%; z-index: 41; }
+  #home:has([role="dialog"]) #cord { z-index: 1; }
+
+  #home > .shell, .hero-layout, .hero-copy {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .hero-layout { width: 100%; gap: 0; }
+  .hero-copy {
+    padding-top: max(96px, min(39svh, 440px) - var(--hero-header) - 3px);
+    pointer-events: none;
+  }
+
+  .hero-copy :is(a, button, [role="button"]) { pointer-events: auto; }
+  .hero-portrait {
+    position: absolute;
+    left: 49vw;
+    top: clamp(22px, 6.5svh, 64px);
+    width: min(70vw, 360px);
+    mask-image:
+      linear-gradient(black 35%, transparent 69%),
+      radial-gradient(ellipse 33% 41% at 0 66%, transparent 20%, black);
+    mask-composite: intersect;
+    clip-path: inset(0 0 31%);
+  }
+
+  .hero-portrait > div, .hero-portrait [role="region"] { width: 100%; }
+  .hero-headline h1 {
+    font-size: clamp(40px, 11.6vw, 48px);
+    line-height: 1.08;
+    margin-bottom: var(--hero-gap);
+  }
+
+  .hero-headline h1 span, .phone-intro { display: block; }
+  .hero-headline > div { padding: 0; }
+  .hero-role { display: inline-flex; align-items: center; min-height: 44px; }
+  .role-card {
+    padding: 6px 12px;
+    border: 1.5px solid currentColor;
+    border-radius: var(--radius-pill);
+    color: #1A1818;
+    box-shadow: none;
+    background: #F4EFE6;
+  }
+
+  [data-mode="dark"] .role-card { border-color: transparent; }
+  .role-card > :not(.role-body), .role-body > :not(.role-label) { display: none; }
+  .role-body { margin: 0; }
+  .role-label {
+    min-width: 0;
+    width: clamp(144px, 43vw, 176px);
+    height: 1.3em;
+    font-size: clamp(14px, 4.35vw, 17px);
+    text-align: center;
+  }
+
+  .role-label > span { font-size: inherit; line-height: 1.3; }
+  .phone-intro {
+    margin-top: var(--hero-gap);
+    font-size: 17px;
+    line-height: 1.48;
+    font-weight: 500;
+    padding-bottom: calc(var(--hero-gap) * 2);
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: max-content max-content max-content;
+    align-items: center;
+    gap: 0;
+    margin-top: auto;
+    font-size: clamp(13px, 3.85vw, 18px);
+  }
+
+  .hero-actions > * {
+    padding: 0;
+    text-transform: none;
+    letter-spacing: normal;
+    min-height: 44px;
+    font-size: inherit;
+    font-weight: 500;
+    border: 0;
+    background: transparent;
+  }
+
+  .hero-actions > button:nth-child(-n+2) {
+    grid-column: 1 / -1;
+    font-size: clamp(16px, 4.6vw, 19px);
+    font-weight: 600;
+    width: min(60vw, 280px);
+    height: clamp(48px, 6.6svh, 60px);
+    background: var(--hero-green);
+    color: #1A1818;
+    gap: 12px;
+    box-shadow: none;
+  }
+
+  .hero-actions > button:first-child svg { width: 1.15em; height: 1.15em; }
+  .hero-actions > button:nth-child(2) {
+    height: clamp(44px, 5.6svh, 52px);
+    margin-block: max(10px, var(--hero-gap) * 0.75) calc(var(--hero-gap) * 0.25);
+    color: var(--foreground);
+    background: transparent;
+    border: 1.5px solid;
+  }
+
+  .hero-actions button[title] svg { color: currentColor; }
+  .hero-actions a { display: inline-flex; align-items: center; gap: 0; }
+  .hero-actions a svg { display: none; }
+  .hero-actions a::before {
+    content: "";
+    height: 1em;
+    border-left: 1px solid;
+    margin-inline: clamp(10px, 3.8vw, 20px);
+  }
+
+  .hero-status { background: transparent; border: 0; padding: 0; }
+  #home .hero-status .shell {
+    flex-direction: column;
+    align-items: start;
+    gap: var(--hero-gap);
+    color: var(--foreground);
+    font-size: clamp(13px, 3.8vw, 17px);
+    line-height: 1.8;
+  }
+
+  .hero-status .shell > div:last-child { align-self: center; }
+  .hero-status a { min-height: 44px; font-weight: 400; gap: 8px; }
+  .phone-mouse { display: block; width: 24px; height: 32px; }
+  .hero-status .rounded-full { background-color: #0B7658; }
+  [data-mode="dark"] .hero-status .rounded-full { background-color: var(--hero-green); }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  #home, header[data-hero="true"] { --hero-header: 73px; }
+}
